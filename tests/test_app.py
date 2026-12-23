@@ -57,7 +57,8 @@ def test_example_gives_the_library_results(example):
     failed = [c for c in results if c.verdict == "fail"]
     assert [e.value for e in example.error] == [
         f"**FAIL**: {len(failed)} of {len(results)} comparisons outside tolerance; 1 scan not compared"]
-    left_out = next(e for e in example.expander if "not compared" in e.label)
+    # AppTest of older Streamlit versions lists an expander with an icon as a status
+    left_out = next(e for e in [*example.expander, *example.status] if "not compared" in e.label)
     assert left_out.label == f"**1 of {len(results) + 1} measured scans not compared**"
     assert "example_measurement.mcc#5" in left_out.markdown[0].value
     # the first failing comparison is shown first
