@@ -19,7 +19,7 @@
     $ENOM
     $ENOF
 
-There is no public specification. The layout above holds for every public example found, from five sources; X =
+There is no public specification. The layout above holds for every public example found, from eight sources; X =
 cross-plane, Y = in-plane and the in-plane size first in ``%FLSZ`` follow from Varian's representative beam data, whose
 w2CAD files were checked against the values in Varian's own Excel tables (docs/VALIDATION.md).
 """
@@ -36,6 +36,7 @@ from .common import NotAScanLine, number, scan_line
 
 _POINT = re.compile(r"<([^>]*)>")
 _AXES = {"X": Curve.CROSSPLANE, "Y": Curve.INPLANE, "Z": Curve.PDD, "D": Curve.DIAGONAL}
+_DEPTH_DOSE = re.compile(r"OPD|WDD|.*DEPTHDOSE", re.IGNORECASE)  # %TYPE
 
 
 def _date(text: str) -> datetime | None:
@@ -50,11 +51,17 @@ def _block(meta: dict[str, str], comments: list[str], points: list[list[float]],
     if not points or min(len(p) for p in points) < 4:
         return None, [f"w2CAD block {index}: needs points with X, Y, Z and dose; skipped"]
     xs, ys, zs, dose = np.asarray([p[:4] for p in points], dtype=float).T
+    # Eclipse writes the depths of its open-beam depth doses into the first column
+    depth_first = bool(_DEPTH_DOSE.match(meta.get("TYPE", ""))) and not zs.any() and not ys.any() and xs.min() >= 0
+    if depth_first:
+        xs, zs = zs, xs
     try:
         line = scan_line(inplane=ys, crossplane=xs, depth=zs)
     except NotAScanLine as e:
         return None, [f"w2CAD block {index}: {e}; skipped"]
     warnings = list(line.warnings)
+    if depth_first:
+        warnings.append(f"%TYPE {meta['TYPE']} with positions in the first column only: read as a depth dose")
     stated = _AXES.get(meta.get("AXIS", "").strip().upper()[:1])
     if stated is not None and stated is not line.curve:
         warnings.append(f"%AXIS {meta['AXIS']} does not agree with the points, which are those of a {line.curve.label}")

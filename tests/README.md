@@ -11,6 +11,7 @@
 | `test_readers_exports.py` | the readers of vendor exports: OmniPro text, IBA scan table, w2CAD, Sun Nuclear |
 | `test_public_data.py` | published beam scans (optional, below): reading, published values, PyMedPhys gamma, known changes |
 | `test_crosscheck.py` | V8 pylinac Hill-fit and 50 % edges (skipped if pylinac is not installed) |
+| `test_second_calculation.py` | the example files against `tools/second_calculation.py`, which shares no code with the program |
 | `test_preprocess.py` | clean-up, CAX value, noise estimate, glitch detector, crossings, Hill and cubic helpers |
 | `test_compare.py` | pairing, tolerances, acceptance limits, verdicts, export |
 | `test_cli.py` | the command line |
@@ -32,6 +33,7 @@ without them). Install the cross-check packages with `pip install -e ".[dev,vali
 python tools/fetch_public_data.py --varian   # 43 files, 7 MB, into tests/data/public/ (ignored by git)
 pytest tests/test_public_data.py
 python tools/validation_study.py             # the tables of docs/VALIDATION.md, about two minutes
+python tools/second_calculation.py           # every parameter calculated a second time, a few seconds
 ```
 
 The files belong to other people. The script takes them from their repositories, pinned to one version and checked by SHA-256.

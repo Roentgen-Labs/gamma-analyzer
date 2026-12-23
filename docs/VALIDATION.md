@@ -2,7 +2,8 @@
 
 Synthetic beams show that the formulas are right ([METHODS.md](METHODS.md)). They do not show that the program copes with
 real files. For that, it was run on beam scans that hospitals, manufacturers and other software projects have published,
-and its results were compared with independent programs and with published values. 21 December 2026, version 0.1.0.dev0.
+and its results were compared with independent programs, with a second calculation and with published values. 24 December 2026,
+version 0.1.0.
 
 **What this does not replace:** a comparison with your own scanner software on your own scans, before you rely on the
 results. See [What is still open](#6-what-is-still-open).
@@ -14,6 +15,7 @@ pip install -e ".[dev,validation]"           # PyMedPhys 0.41, pylinac 3.51
 python tools/fetch_public_data.py --varian   # 43 files, 7 MB
 pytest tests/test_public_data.py             # the tests on these files
 python tools/validation_study.py             # prints the comparisons below, about two minutes
+python tools/second_calculation.py           # every value calculated a second time, a few seconds
 ```
 
 ---
@@ -36,13 +38,86 @@ on. `tools/fetch_public_data.py` downloads them from the sources above, pinned t
 Varian's own data only with `--varian`. This page therefore gives differences and a few calculated values, no data.
 
 During development every readable file of these sources was used, not only the 43 above, and two test files of PyMedPhys:
-1,289 scans in 149 files. None stopped the program. 61 scans were not analysed, with a reason: 40 array rows with fewer than 5
-samples, 18 without signal on the beam axis (array rows outside the field), 3 that do not cover the axis. 23 files were refused
-as a whole: tables of output and wedge factors, detector maps, and formats that are not supported.
+1,289 scans in 149 files, 944 of them different (several sources publish the same scans in two formats). None stopped the program.
+61 scans were not analysed, with a reason: 40 array rows with fewer than 5 samples, 18 without signal on the beam axis (array
+rows outside the field), 3 that do not cover the axis. 23 files were refused as a whole: tables of output and wedge factors,
+detector maps, and formats that are not supported.
+
+### Files the program had never seen
+
+A program can be fitted to its test files. Before the release it was therefore given the scans of ten more public projects that
+had played no part in its development:
+
+| Source (version) | Contents | Format | Licence |
+|---|---|---|---|
+| [roymlapera/RoyQA](https://github.com/roymlapera/RoyQA) (1fb7057) | Varian UNIQUE 6 MV: commissioning 2019 and yearly checks; Elekta Synergy photons and electrons | w2CAD | MIT |
+| [nkosie18/work_app](https://github.com/nkosie18/work_app) (714cfbc) | repeated depth doses of Elekta Versa HD and Synergy linacs: 6–18 MV, 6 and 10 MV FFF, 4–20 MeV | PTW mcc | MIT |
+| [pedropiedade1/Data-Analysis-Gamma-1D](https://github.com/pedropiedade1/Data-Analysis-Gamma-1D) (2332955) | 6 and 10 MV, FFF and flattened, 60° wedge | w2CAD, PTW mcc, Sun Nuclear | not stated |
+| [francescouni0/electronflash-simulator](https://github.com/francescouni0/electronflash-simulator) (e8329f0) | ElectronFlash, fields from 1×1 cm | PTW mcc | not stated |
+| [hwsalmon/veritas-beam-analyzer](https://github.com/hwsalmon/veritas-beam-analyzer) (3b60ae7) | Versa HD 6 MV: acceptance and yearly check | PTW mcc | not stated |
+| [SimonBiggs/planningbook](https://github.com/SimonBiggs/planningbook) (c677a9c), [pymephisto](https://github.com/SimonBiggs/pymephisto) (9165b59) | 6 and 10 MV depth doses, 60° wedge, 6 MeV electrons | PTW mcc | AGPL-3.0 |
+| [taborzbislaw/DeepBeam](https://github.com/taborzbislaw/DeepBeam) (7ce4258) | 6 MV, two quarters of 2020 | PTW mcc | MIT |
+| [optmed/eFLASHBeamModeltoTPS](https://github.com/optmed/eFLASHBeamModeltoTPS) (ff9c074) | 9 MeV depth doses exported from Eclipse | w2CAD | MIT |
+| [Apelova/DOSELIB](https://github.com/Apelova/DOSELIB) (cdebd3a) | Elekta Synergy 6 MV | PTW mcc | not stated |
+
+295 different files with 668 scans, 650 of them different. (Two of these, depth doses, turned out to be among the test files of
+PyMedPhys as well.) **None was refused, none stopped the program, and 667 were analysed;** the last one holds a single usable
+sample. Four labels were misunderstood and one weakness of the edge fit appeared (section 7). After the corrections all 8,100
+calculated values of these scans were the same as before, and 232 needless warnings were gone.
+
+Both groups together: **1,592 different scans.**
+
+The program also pointed out mistakes in the files themselves: a profile with the wrong depth, two field sizes exchanged,
+electron profiles labelled as photons, the isocentre at 100 mm instead of 1000 mm, and a reference signal that changed by a
+third during a scan.
 
 ---
 
 ## 2. Comparison with independent software
+
+### Every parameter: a second calculation
+
+[tools/second_calculation.py](../tools/second_calculation.py) calculates the same parameters again. It uses nothing of this
+program: its own file readers, another way of interpolating, its own fits. It has the same author and follows the same reading of
+the protocols, so it finds mistakes in the calculation, not a misunderstood definition; for that, the other programs and the
+published values below count. All mcc and w2CAD scans along the main axes, from both groups of files in section 1: **944 scans
+(920 different), 5,706 values.**
+
+| Type of scan | Quantity | Scans | Median difference | 95 % within | Largest | Largest, coarse steps ¹ |
+|---|---|---|---|---|---|---|
+| FFF profiles | inflection points and their separation | 88 | 0.000 mm | 0.000 mm | **0.012 mm** | 0.000 mm |
+| | X90, X75, X60 | 88 | 0.004 mm | 0.036 mm | 0.084 mm | 0.49 mm |
+| | penumbra | 88 | 0.003 mm | 0.040 mm | 0.062 mm | 0.60 mm |
+| | symmetry | 88 | 0.010 % | 0.043 % | 0.060 % | 0.081 % |
+| FFF fields below 10×10 | 50 % width | 38 | 0.001 mm | 0.016 mm | 0.018 mm | – |
+| Flattened profiles | 50 % width | 350 | 0.002 mm | 0.023 mm | 0.049 mm | 0.24 mm |
+| | 80–20 % penumbra | 348 | 0.004 mm | 0.065 mm | 0.066 mm | 0.51 mm |
+| | flatness | 300 | 0.003 % | 0.042 % | 0.049 % | 0.097 % |
+| | symmetry | 300 | 0.006 % | 0.046 % | 0.124 % | 0.097 % |
+| Photon depth doses | dmax | 154 | 0.000 mm | 0.001 mm | 0.15 mm | 0.11 mm |
+| | PDD at 5, 10 and 20 cm | 154 | 0.000 % | 0.016 % | 0.077 % | 0.074 % |
+| Electron depth doses | R100 | 81 | 0.000 mm | 0.073 mm | 0.13 mm | – |
+| | R90, R80, R50 | 81 | 0.003 mm | 0.013 mm | 0.032 mm | – |
+| Electron profiles | 50 % width | 155 | 0.006 mm | 0.046 mm | 0.018 mm | 0.093 mm |
+| | 80–20 % penumbra | 155 | 0.014 mm | 0.158 mm | 0.114 mm | 0.34 mm |
+| Wedged profiles | 50 % width | 78 | 0.002 mm | 0.008 mm | 0.037 mm | 0.004 mm |
+
+¹ Steps above 2 mm, or above 1 mm in the penumbra: mostly detector arrays. The shape of the curve between two samples is then
+not known, and any two ways of interpolating differ. The program warns when the penumbra is sampled so coarsely.
+
+The largest difference accepted without an explanation was fixed beforehand: 0.05 mm for inflection points and R50, 0.1 mm or 0.1 %
+in general, 0.2 mm for penumbrae, 0.5 mm for dmax. 29 values in 20 scans were outside. Eighteen of these scans are sampled
+coarsely, and the program had warned about each of them. The other two are the left half of X75 in a 40×40 FFF field at 30 cm
+depth (0.108 mm; the dose changes by 0.02 % over that distance) and the symmetry of a scan with 0.8 % noise (0.124 %), which
+the program takes from the samples and the second calculation from a curve through them.
+
+### The app in the browser
+
+The web app runs the same program inside the browser, on other versions of Python, NumPy and SciPy (Pyodide). The same public
+files were given to the app and to the command line: 6 MV profiles of two sessions (w2CAD), 40 FFF profiles with one file format
+as the baseline and another as the measurement (w2CAD, RFA-300), and PTW files with FFF profiles, electrons and depth doses.
+58 comparisons, 10,964 numbers: **none differs by more than a millionth**, and verdicts and warnings are the same. The PDF reports
+(160 pages) hold the same words and numbers, except for one last digit of a value that lies on the boundary of rounding.
 
 ### Gamma: PyMedPhys
 
@@ -70,8 +145,8 @@ which is outside AERB's constancy tolerance for five of the eight fields, and ga
 
 | Beam | Quantity | n | Mean difference | SD | Range |
 |---|---|---|---|---|---|
-| TrueBeam 6 MV FFF | inflection points (Hill fit, same samples and window) | 40 | −0.001 mm | 0.005 | −0.014 … +0.012 |
-| TrueBeam 10 MV FFF | inflection points | 42 | 0.000 mm | 0.007 | −0.013 … +0.014 |
+| TrueBeam 6 MV FFF | inflection points (Hill fit, same samples and window) | 40 | 0.000 mm | 0.005 | −0.014 … +0.012 |
+| TrueBeam 10 MV FFF | inflection points | 42 | 0.000 mm | 0.006 | −0.013 … +0.014 |
 | Halcyon 6 MV FFF | inflection points | 30 | 0.000 mm | 0.007 | −0.014 … +0.014 |
 | TrueBeam 6 MV | 50 % width | 30 | +0.001 mm | 0.007 | −0.009 … +0.017 |
 | | 80–20 % penumbra | 60 | −0.013 mm | 0.021 | −0.087 … +0.008 |
@@ -142,6 +217,26 @@ compared with the original scan. AERB tolerances, gamma 2 %/2 mm:
 * **A result close to a tolerance can change with the noise.** With the FFF dose tilted by 1 % per 10 cm, X90 moves by 1.94 mm
   without noise and by 2.29 mm with it; the tolerance is 2 mm. Repeat a measurement that is just outside.
 
+### Real scans, repeated after months and years
+
+| Linac | Baseline | Repeated | Compared | Change | Gamma | Verdict |
+|---|---|---|---|---|---|---|
+| Varian UNIQUE, 6 MV profiles, 5×5 to 25×25 | commissioning 2019 | October 2020 | 10 | fields 0.4–0.7 mm narrower | 100 % | 10 PASS |
+| | commissioning 2019 | June 2021 | 10 | fields 0.9–1.6 mm wider | 94.8–99.6 % | 9 PASS, 1 FAIL (gamma below 95 %) |
+| Elekta Versa HD, 6 MV depth dose | acceptance 2017 | September 2025 | 1 | PDD at 10 cm −0.07 % | 100 % | PASS |
+| 6 MV (DeepBeam), profiles and depth doses | May 2020 | December 2020 | 8 | fields −0.4 to +0.6 mm, PDD at 10 cm up to 0.24 % | 100 % | 8 PASS |
+
+One clinic published depth doses of several Elekta linacs, repeated between 2015 and 2023. Every pair with the same set-up was
+compared:
+
+| | Pairs | R50, median and largest change | PDD at 10 cm, median and largest change | Verdict |
+|---|---|---|---|---|
+| The same linac again | 40 | 0.45 %, 1.5 % | 0.22 %, 0.7 % | 38 PASS, 2 FAIL (depth of the maximum) |
+| Two different linacs | 120 | 1.9 %, 6.4 % | 0.35 %, 1.4 % | 90 PASS, 30 FAIL |
+
+A linac agrees with itself much better than with its neighbour, and the program shows small changes that all scans of a session
+have in common. What caused them is not published.
+
 ---
 
 ## 5. Do the results make physical sense?
@@ -151,9 +246,9 @@ collimator setting projected to the depth:
 
 | Beam, 10×10 to 40×40, all depths | n | Mean difference | SD | Range |
 |---|---|---|---|---|
-| TrueBeam 6 MV FFF | 20 | −0.08 mm | 0.35 | −0.79 … +0.46 |
+| TrueBeam 6 MV FFF | 20 | −0.08 mm | 0.35 | −0.80 … +0.46 |
 | TrueBeam 10 MV FFF | 21 | −0.34 mm | 0.28 | −0.84 … +0.34 |
-| Halcyon 6 MV FFF | 15 | −0.26 mm | 0.40 | −0.99 … +0.27 |
+| Halcyon 6 MV FFF | 15 | −0.26 mm | 0.40 | −0.99 … +0.28 |
 
 **Flattened beams.** The 50 % width is 1.2–1.6 mm larger than the projected setting (SD 0.4–0.6 mm) in three beams of two
 linacs. The program warns from a difference of 3 mm or 4 % on.
@@ -176,12 +271,13 @@ converter, give the same results. This also confirms the order of the axes in bo
 
 ## 6. What is still open
 
-* **Comparison with PTW BeamScan's own analysis** of depth doses and electron beams. For FFF profiles a medical physicist found the FFF values of AERB Table 1 to match for their own scans; the numbers were not recorded.
+* **Comparison with PTW BeamScan's own analysis** of depth doses and electron beams. For FFF profiles a medical physicist found
+  the values of AERB Table 1 to match for their own scans; the numbers were not recorded.
 * **Left and right in IBA, w2CAD and Sun Nuclear files.** They do not say in which direction the axes run. Within one
   export path this does not matter.
 * **Sun Nuclear text and the IBA scan table** were tested with one public file each.
-* **A real change of a real beam.** No public pair of scans "before and after" was found; the changes in section 4 were applied
-  by calculation.
+* **A known fault of a real beam.** Repeated scans of real linacs were found, but none with a record of a fault or an adjustment;
+  the known changes in section 4 were applied by calculation.
 * **The depth at which AERB's electron limits hold** is our reading of the AERB format ([METHODS.md §2.4](METHODS.md)).
 * **IEC 60976** was not available itself; its definitions were taken from the AERB documents and from NCS Report 33.
 
@@ -206,3 +302,8 @@ program.
 | Diagonal profiles | Flattened area too large | IEC 60976: twice the distance on diagonals |
 | Unevenly spaced samples, fields below 5×5 | False alarms for noise and steps | Tests adapted to the spacing and the field size |
 | Numeric dates such as 06/12/2012 | Day and month guessed | Not used, with a warning |
+| Second calculation, a Halcyon scan joined from two halves | The window of the Hill fit lay around the steepest sample. One odd sample beside the edge moved the inflection point by 0.1 mm, and by up to 0.5 mm in a simulation, without a warning | The window follows the fitted edge; both calculations agree within 0.012 mm on all 88 FFF profiles |
+| New files: Elekta linacs, BeamScan | `FILTER=WFF` (with flattening filter) was not known, and the program asked for the beam type | Read as flattened |
+| New files: electrons | PTW writes the applicator into the wedge entry; it was reported as a wedge without an angle | Read as the applicator; another applicator than in the baseline is reported |
+| New files: 60° wedges | "Check the field size" for 15 of 78 correct profiles: the thick side of the wedge moves the 50 % point inwards | Only gross errors are reported for wedged fields |
+| New files: Eclipse | Open-beam depth doses with the depth in the first column were read as profiles at depth 0 | Read as depth doses, with a remark |

@@ -198,6 +198,22 @@ def test_a_spike_in_the_field_is_not_an_edge():
     assert warned(a, "step or spike in the profile near +")
 
 
+@pytest.mark.parametrize("where,drop", [(31.0, 1.5), (32.0, 0.5), (32.0, 1.5), (40.0, 1.5)])
+def test_one_odd_sample_beside_the_edge_does_not_move_it(where, drop):
+    """Two samples 0.1 mm apart, one of them slightly low, look like a steep gradient. The fit starts from the steepest
+    sample: its window must follow the fitted edge. Found in a published Halcyon scan, joined from two halves."""
+    m = fff_model(e=36.0, s=5.0, k2=1e-4)  # 6x6 at 30 cm depth
+    s = profile_scan(m, step=1.0, half_range=80.0, field=60.0, depth=300.0)
+    clean = analyze_profile(s)
+    i = int(np.searchsorted(s.positions, where)) + 1
+    s.positions = np.insert(s.positions, i, where + 0.1)
+    s.values = np.insert(s.values, i, m(where + 0.1) * (1.0 - drop / 100.0))
+    a = analyze_profile(s)
+    assert a.beam == clean.beam == "fff"
+    assert a.get("ip_right") == pytest.approx(clean.get("ip_right"), abs=0.05)
+    assert a.get("ip_left") == pytest.approx(clean.get("ip_left"), abs=0.01)
+
+
 def test_curvature_of_a_small_field_is_not_noise():
     """7 samples at 1.2 mm span a third of a 2x2 field: the rounded profile must not count as noise."""
     small = analyze_profile(profile_scan(flat_model(e=10.0, s=2.5), step=1.2, field=20.0, fff=False))
@@ -232,6 +248,7 @@ def test_field_width_against_the_set_up():
     assert warned(swapped, "the two sizes may be exchanged")
     in_cm = Scan(curve=s.curve, positions=s.positions / 10, values=s.values, meta=s.meta)
     assert warned(analyze_profile(in_cm), "the unit of the positions (cm or mm)")
+    assert warned(analyze_profile(s.with_meta(sad_mm=100.0)), "SSD, isocentre distance (100 mm) and depth")
     off = analyze_profile(s.with_meta(offaxis_crossplane_mm=95.0, ssd_mm=1000.0))
     assert not warned(off, "the field measures")  # along the edge of the field
     diagonal = profile_scan(fff_model(e=125.0), step=1.0, curve=Curve.DIAGONAL)  # corners cut off: 250 of 283 mm
@@ -325,6 +342,20 @@ def test_wedged_profile_gamma_only():
     scan = profile_scan(flat_model(tilt=3e-3), step=1.0, fff=False).with_meta(wedge_angle=30.0)
     a = analyze_profile(scan, ProfileOptions(beam="wedged"))
     assert a.beam == "wedged" and a.get("flatness") is None and a.get("width50") is not None
+
+
+def test_wedged_field_width_gross_errors_only():
+    """The thick side of a wedge moves the 50 % point inwards: a published 30x30 with a 60 degree wedge measures 81 %."""
+    x = np.arange(-190.0, 190.5, 1.0)
+    dose = np.exp(-0.0062 * x) * flat_model(e=165.0)(x)
+    meta = ScanMeta(modality=Modality.PHOTON, energy=6.0, field_inplane_mm=300.0, field_crossplane_mm=300.0,
+                    depth_mm=100.0, ssd_mm=1000.0, sad_mm=1000.0, wedge_angle=60.0)
+    s = Scan(curve=Curve.CROSSPLANE, positions=x, values=dose, meta=meta)
+    a = analyze_profile(s)
+    assert a.beam == "wedged" and 0.75 < a.width / 330.0 < 0.9 and not warned(a, "the field measures")
+    assert warned(analyze_profile(s.with_meta(field_crossplane_mm=150.0)), "the field measures")
+    in_cm = Scan(curve=s.curve, positions=x / 10, values=dose, meta=meta)
+    assert warned(analyze_profile(in_cm), "the unit of the positions (cm or mm)")
 
 
 def test_regions():

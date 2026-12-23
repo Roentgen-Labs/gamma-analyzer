@@ -27,6 +27,23 @@ def draw(function, a, baseline=None):
     return texts(fig)
 
 
+@pytest.mark.parametrize("size", [(4.0, 3.0), (4.13, 3.23)])  # about as in the report and in the app
+def test_no_label_cuts_an_axis_number_in_figure_2(size):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=size)
+    aerb_form.draw_figure2(fig, (0.0, 0.0, 25.4 * size[0], 25.4 * size[1]), analyze_profile(BASE))
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    inside = [t for t in fig.axes[0].texts if t.get_text().strip()]
+    numbers = [t for t in inside if re.fullmatch(r"\d+ ", t.get_text())]
+    labels = [t for t in inside if "X_" in t.get_text()]
+    assert {int(t.get_text()) for t in numbers} == {10, 20, 30, 40, 60, 90, 100, 110, 120} and len(labels) == 3
+    boxes = [t.get_bbox_patch().get_window_extent() for t in labels]
+    assert not any(b.overlaps(n.get_window_extent()) for b in boxes for n in numbers)
+
+
 @pytest.mark.parametrize("side", [-1, 1])
 def test_the_inflection_point_is_halfway_up_the_steep_region(side):
     """AERB: IP lies at h/2 between S and E."""

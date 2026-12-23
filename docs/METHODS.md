@@ -1,6 +1,6 @@
 # Methods as implemented, and the evidence for them
 
-Version 0.1.0.dev0, 21 December 2026. This document describes what the code does. The protocol research behind it is in
+Version 0.1.0, 24 December 2026. This document describes what the code does. The protocol research behind it is in
 [RESEARCH.md](RESEARCH.md), the file formats are in [FORMATS.md](FORMATS.md), and the results on published beam data and
 against other programs are in [VALIDATION.md](VALIDATION.md).
 
@@ -120,11 +120,13 @@ to 40×40, 30 cm deep), and at least 0.94 on the slope of an FFF profile inside 
 in the middle of the penumbra, therefore gives no inflection point and no field size, and a warning names the place where the
 scan ends.
 
-Three methods are implemented; all start from the steepest sample (central differences, refined by a parabola).
+Three methods are implemented; all start from the steepest sample (central differences, refined by a parabola). The window of the
+Hill fit is then moved until it lies around the fitted inflection point itself, so that the result does not depend on the start:
+one odd sample beside the edge would otherwise move it by up to 0.5 mm.
 
 | Method | How | Option |
 |---|---|---|
-| **Hill** (default) | NCS Report 33 four-parameter Hill function `F(u) = d + a/(1 + (u/b)^c)` fitted to the samples within ±8 mm (widened to ≥ 8 points), in mirrored coordinates for the left edge; IP from the closed form `u = b((c−1)/(c+1))^(1/c)` | `--edge hill` |
+| **Hill** (default) | NCS Report 33 four-parameter Hill function `F(u) = d + a/(1 + (u/b)^c)` fitted to the samples within ±8 mm of the inflection point (widened to ≥ 8 points), in mirrored coordinates for the left edge; IP from the closed form `u = b((c−1)/(c+1))^(1/c)` | `--edge hill` |
 | Local cubic | Least-squares cubic through the samples within ±1 edge width σ (σ = 2·P/(slope·√(2π)) at the steepest sample, clamped to 2–10 mm, ≥ 7 points), re-centred three times; IP where its second derivative is zero | `--edge cubic` |
 | Derivative | Maximum of the central-difference gradient, parabola-refined | `--edge derivative` |
 
@@ -134,7 +136,7 @@ Hill and cubic are always both computed; if they differ by more than 0.4 mm a wa
 
 | Method | IP error | RDV error | AERB penumbra error | IP noise, 1 SD (0.3 % noise) |
 |---|---|---|---|---|
-| Hill | 0.17 mm, always inward | +1.5 % | 0.27 mm | 0.005–0.032 mm |
+| Hill | 0.17 mm, always inward | +1.5 % | 0.26 mm | 0.005–0.032 mm |
 | Local cubic | 0.044 mm | 0.43 % | 0.07 mm | ≤ 0.07 mm |
 | Derivative | 0.014 mm | 0.02 % | 0.012 mm | up to 0.55 mm (0.5 mm sampling) |
 
@@ -254,7 +256,7 @@ Warnings are printed with every analysis and comparison; none of them changes a 
 | Reference chamber | (max − min)/mean of the reference signal above 1 % |
 | Noise | Profiles above 0.15 % (§2.6); depth doses above 0.5 % |
 | Beam label | The label (FFF or flattened) does not fit the shape of the profile (§2.1) |
-| Field width | The measured width does not fit the set-up. Photon profiles on the main axes: more than 3 mm or 4 % (the larger one) from the field size projected to the depth. Electrons: outside 0.7–1.5 times, diagonals: outside 0.5–1.1 times, no SSD or depth: outside 0.7–1.6 times. Finds a wrong field size, SSD, depth or unit (cm/mm), and exchanged field sides |
+| Field width | The measured width does not fit the set-up. Photon profiles on the main axes: more than 3 mm or 4 % (the larger one) from the field size projected to the depth. Electrons: outside 0.7–1.5 times, wedged fields: outside 0.7–1.3 times, diagonals: outside 0.5–1.1 times, no SSD or depth: outside 0.7–1.6 times. Finds a wrong field size, SSD, isocentre distance, depth or unit (cm/mm), and exchanged field sides |
 | Depth unit and energy | Photons: dmax outside 3–45 mm. Electrons: 2.33·R50 outside 0.6–1.4 times the nominal energy |
 | Scan range | The profile does not reach 20 % on both sides, or the field edge is not in it; the depth dose ends before 5, 10 or 20 cm |
 | Sampling | Penumbra sampled at more than 1 mm; CAX window widened |
@@ -269,8 +271,9 @@ Warnings are printed with every analysis and comparison; none of them changes a 
 **Pairing.** A measurement is compared only with a baseline scan of the same curve type, modality, energy (±0.05), FFF flag, field
 size (±1 mm each axis), depth for profiles (±0.5 mm), SSD (±1 mm), wedge, off-axis position (±1 mm), field centre (±1 mm) and,
 for diagonals, direction (±2°). If several match, the one with the fewest other differences is taken, then the most recent.
-Differences in machine, detector, EPOM, gantry and collimator angle, processing and measurement order are reported and do not
-block. A pair that breaks the rule is compared only on request (`--force`, or by hand in the app), and the report says so.
+Differences in machine, detector, EPOM, electron applicator, gantry and collimator angle, processing and measurement order are
+reported and do not block. A pair that breaks the rule is compared only on request (`--force`, or by hand in the app), and the
+report says so.
 
 **Left and right.** PTW files state the direction of each axis. If the two scans run in opposite directions, the measurement is
 mirrored, and the report says so. Files of IBA, w2CAD and Sun Nuclear do not state it. The program therefore also compares
@@ -309,9 +312,10 @@ the field would pass: gamma would be 100 %, and there would be no field size to 
 
 ## 7. Measured beams
 
-Results on 1,289 published scans, the comparison with PyMedPhys, pylinac and published values, and the effect of known changes
-of a beam on real scans are in [VALIDATION.md](VALIDATION.md). The comparison with PTW BeamScan's own analysis of the same scans
-(V8): a medical physicist found the FFF values of AERB Table 1 to match for their own scans; the numbers were not recorded. Depth doses and electrons are still open.
+Results on 1,592 published scans, the comparison with PyMedPhys, pylinac, a second calculation and published values, and the
+effect of known changes of a beam on real scans are in [VALIDATION.md](VALIDATION.md). The comparison with PTW BeamScan's own
+analysis of the same scans (V8): a medical physicist found the values of AERB Table 1 to match for their own FFF profiles; the
+numbers were not recorded. Depth doses and electrons are still open.
 
 To check the program on your own scanner software, put your exports into `tests/data/local/` (ignored by git) and follow
 [tests/README.md](../tests/README.md#real-scans-never-committed).

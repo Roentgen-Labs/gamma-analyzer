@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 24 December 2026
+
+First release.
+
+Final test (docs/VALIDATION.md): 295 published files that had played no part in the development, none of them refused, and a second
+calculation of 5,706 values that uses no code of the program (`tools/second_calculation.py`). Changes that followed:
+
+* The window of the Hill fit follows the fitted edge. One odd sample beside the edge could move an inflection point by 0.1 mm in a
+  published scan and by up to 0.5 mm in a simulation. Elsewhere the inflection points move by less than 0.02 mm.
+* PTW mcc: `FILTER=WFF` (with flattening filter) is a flattened beam. The electron applicator in the `WEDGE` entry is no longer
+  reported as a wedge without an angle; a different applicator than in the baseline is.
+* No "check the field size" for wedged fields unless the width is grossly wrong. The warning names the isocentre distance when
+  that is unusual.
+* w2CAD: Eclipse's open-beam depth doses, with the depth in the first column, are read as depth doses.
+* AERB Figure 2 leaves out the axis numbers that a label would cut. In the browser, a note says how long the PDF report takes.
 
 Test with published beam data (docs/VALIDATION.md): 1,289 scans from eight sources, compared with PyMedPhys, pylinac and
 published values. Changes that followed:

@@ -170,6 +170,10 @@ def test_informative_differences():
     assert not blocking
     text = " ".join(info)
     assert "Chamber A" in text and "older than the reference" in text and "SMOOTHED_CORR" in text
+    electrons = [depth_scan(ElectronPDD()).with_meta(modality=Modality.ELECTRON, fff=None, raw={"WEDGE": name})
+                 for name in ("App10x10", "App15x15")]
+    assert "electron applicator differs: App10x10 vs App15x15" in setup_differences(*electrons)[1]
+    assert "electron applicator" not in " ".join(setup_differences(electrons[0], electrons[0])[1])
 
 
 def test_pairing():

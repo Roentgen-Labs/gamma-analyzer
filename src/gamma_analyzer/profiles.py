@@ -49,7 +49,7 @@ SHAPE_MARGIN_PCT = 0.7
 # Measured against stated field width (docs/METHODS.md 5): photon profiles on the principal axes agree within these
 # limits; for other scans, and when SSD or depth is missing, only gross errors can be told.
 FIELD_WIDTH_TOL_MM, FIELD_WIDTH_TOL_PCT = 3.0, 4.0
-FIELD_WIDTH_GROSS = {"electron": (0.7, 1.5), "diagonal": (0.5, 1.1), "no geometry": (0.7, 1.6)}
+FIELD_WIDTH_GROSS = {"electron": (0.7, 1.5), "diagonal": (0.5, 1.1), "wedged": (0.7, 1.3), "no geometry": (0.7, 1.6)}
 LOCAL_FIT_SPAN_MM = 25.0  # a profile is not quadratic over a longer stretch: no noise and step test beyond it
 NOISE_SPAN_FRACTION = 0.15  # ... and over this part of the field width: in a 2x2 field 7 mm are already curved
 SHOULDER_MM, SHOULDER_FRACTION = 15.0, 0.1  # nor in this distance from the field edge (step test)
@@ -321,8 +321,9 @@ def _check_field_width(a: ProfileAnalysis) -> list[str]:
     if a.width is None or nominal is None or not _in_field(s):
         return []
     expected = s.projected_field_mm
-    if s.curve is Curve.DIAGONAL or a.beam == "electron" or expected is None:
-        kind = "diagonal" if s.curve is Curve.DIAGONAL else "electron" if a.beam == "electron" else "no geometry"
+    if s.curve is Curve.DIAGONAL or a.beam in ("electron", "wedged") or expected is None:
+        kind = ("diagonal" if s.curve is Curve.DIAGONAL else "electron" if a.beam == "electron"
+                else "no geometry" if expected is None else "wedged")
         lo, hi = FIELD_WIDTH_GROSS[kind]
         expected = expected or nominal
         ok = lo * expected <= a.width <= hi * expected
@@ -330,8 +331,9 @@ def _check_field_width(a: ProfileAnalysis) -> list[str]:
         ok = abs(a.width - expected) <= max(FIELD_WIDTH_TOL_MM, FIELD_WIDTH_TOL_PCT / 100.0 * expected)
     if ok:
         return []
+    sad = "" if m.sad_mm in (None, 1000.0) else f", isocentre distance ({m.sad_mm:g} mm)"
     text = (f"the field measures {a.width:.1f} mm, but the set-up gives {expected:.1f} mm at this depth: check the field "
-            "size, SSD and depth")
+            f"size, SSD{sad} and depth")
     ratio = a.width / expected
     if ratio < 0.2 or ratio > 5.0:
         text += ", and the unit of the positions (cm or mm)"

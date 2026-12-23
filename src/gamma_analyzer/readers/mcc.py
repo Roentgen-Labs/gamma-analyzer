@@ -95,7 +95,7 @@ def _fff(meta: dict[str, str]) -> tuple[bool | None, str | None]:
     value = meta["FILTER"].strip().upper()
     if "FFF" in value or "UNFLAT" in value or "FLATTENING_FILTER_FREE" in value:
         return True, None
-    if value in ("FF", "FLAT", "FLATTENED", "STANDARD", "STD"):
+    if value in ("FF", "WFF", "FLAT", "FLATTENED", "STANDARD", "STD"):  # WFF: with flattening filter
         return False, None
     return None, f"FILTER={meta['FILTER'].strip()} not recognised: state whether the beam is FFF"
 
@@ -111,9 +111,9 @@ def _modality(meta: dict[str, str]) -> tuple[Modality | None, str | None]:
     return None, f"MODALITY={meta['MODALITY'].strip()} not recognised: state whether these are photons or electrons"
 
 
-def _wedge(meta: dict[str, str]) -> tuple[float | None, str | None]:
+def _wedge(meta: dict[str, str], modality: Modality | None) -> tuple[float | None, str | None]:
     angle, name = _float(meta, "WEDGE_ANGLE"), meta.get("WEDGE", "").strip()
-    if angle is not None or name.upper() in ("", "NONE", "NO", "OPEN"):
+    if angle is not None or name.upper() in ("", "NONE", "NO", "OPEN") or modality is Modality.ELECTRON:  # the applicator
         return angle, None
     return None, f"wedge '{name}' in the file without its angle: enter the wedge angle"
 
@@ -140,7 +140,7 @@ def _scan_from_block(meta: dict[str, str], rows: list[list[float]], number: int,
 
     modality, modality_problem = _modality(meta)
     fff, fff_problem = _fff(meta)
-    wedge, wedge_problem = _wedge(meta)
+    wedge, wedge_problem = _wedge(meta, modality)
     warnings += [w for w in (modality_problem, fff_problem, wedge_problem) if w]
     if modality is Modality.ELECTRON:
         fff = None

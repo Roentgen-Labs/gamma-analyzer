@@ -166,6 +166,20 @@ def test_mcc_corrections_and_wedge():
     assert mcc(WEDGE="NONE").warnings == [] and warned(mcc(WEDGE_ANGLE="45"), "gamma only")
 
 
+@pytest.mark.parametrize("name,fff", [("FFF", True), ("FF", False), ("WFF", False), ("wff", False)])
+def test_mcc_filter(name, fff):
+    """BeamScan exports of Elekta linacs call the flattened beam WFF, with flattening filter."""
+    s = mcc(FILTER=name)
+    assert s.meta.fff is fff and s.warnings == []
+
+
+@pytest.mark.parametrize("name", ["App10x10", "App6x6", "7"])
+def test_mcc_electron_applicator_is_not_a_wedge(name):
+    """PTW software writes the electron applicator into the WEDGE entry."""
+    s = mcc(MODALITY="EL", FILTER="FF", WEDGE=name)
+    assert s.meta.wedge_angle is None and s.warnings == []
+
+
 @pytest.mark.parametrize("text,expected", [
     ("09-Apr-2026 10:31:31", datetime(2026, 4, 9, 10, 31, 31)),
     ("13-APR-2026 15:46:12", datetime(2026, 4, 13, 15, 46, 12)),
@@ -260,6 +274,20 @@ def test_w2cad_setup():
     assert odd.curve is Curve.INPLANE and odd.meta.depth_mm == 15.0
     assert warned(odd, "%AXIS X does not agree") and warned(odd, "%DPTH 100 mm") and warned(odd, "%PNTS says 7")
     assert w2cad([(5.0 * i, 0.0, 50.0 * i, 9.0) for i in range(6)]).scans == []  # fan line
+
+
+def test_w2cad_depth_dose_with_the_depth_in_the_first_column():
+    """Eclipse writes its open-beam depth doses like this. As a profile at depth 0 they would be nonsense."""
+    points = [(t, 0.0, 0.0, 100.0 - t) for t in (0.0, 10.0, 20.0, 50.0, 100.0)]
+    s = w2cad(points, BMTY="ELE", ENERGY="009.00", TYPE="MeasuredDepthDosesForOpenBeam").scans[0]
+    assert s.curve is Curve.PDD and s.positions.tolist() == [0.0, 10.0, 20.0, 50.0, 100.0]
+    assert s.meta.depth_mm is None and s.meta.offaxis_crossplane_mm == 0.0 and warned(s, "read as a depth dose")
+    assert w2cad(points, TYPE="OPD").scans[0].curve is Curve.PDD
+    assert w2cad(points, TYPE="OPP").scans[0].curve is Curve.CROSSPLANE  # half a profile, and called a profile
+    across = [(t, 0.0, 0.0, 100.0 - abs(t)) for t in (-20.0, -10.0, 0.0, 10.0, 20.0)]
+    assert w2cad(across, TYPE="OPD").scans[0].curve is Curve.CROSSPLANE  # there is no depth of -20 mm
+    at_depth = [(t, 0.0, 50.0, 100.0 - t) for t in (0.0, 10.0, 20.0, 50.0, 100.0)]
+    assert w2cad(at_depth, TYPE="OPD").scans[0].curve is Curve.CROSSPLANE
 
 
 # -- generic text / CSV ----------------------------------------------------------------------------------------------

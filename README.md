@@ -1,8 +1,8 @@
 # gamma-analyzer
 
-Compare water-phantom beam scans of a medical linear accelerator with their reference (commissioning) data:
-beam parameters by the AERB method that applies to the beam, deviations against AERB tolerances, and a 1D gamma
-analysis, so that drift of the beam since commissioning is seen early.
+**Check and verify your linac beam data.** Compares water-phantom profiles and depth doses of a medical linear accelerator with
+their reference (commissioning) data: beam parameters by the AERB method that applies to the beam, deviations against AERB
+tolerances, and a 1D gamma analysis, so that drift of the beam since commissioning is seen early.
 
 > **Not a medical device.** Results support, and do not replace, the judgement of a qualified medical physicist.
 > Check every result that matters against your own commissioning practice before relying on it.
@@ -94,10 +94,14 @@ for pair in pair_scans(reference, measured):
 
 ## How it was verified
 
-* **Published beam data.** The program was run on 1,289 scans from hospitals, manufacturers and other software projects. Gamma
-  agrees with PyMedPhys, FFF inflection points with pylinac within 0.02 mm, and depth-dose values with published results.
-  Known changes applied to real scans (wider field, tilted beam, other energy) are reported with the right size. Results, open
-  points and the problems found this way: [docs/VALIDATION.md](docs/VALIDATION.md).
+* **Published beam data.** The program was run on 1,592 different scans from hospitals, manufacturers and other software projects,
+  648 of them only after its development was finished. Gamma agrees with PyMedPhys, FFF inflection points with pylinac within 0.02 mm,
+  and depth-dose values with published results. Known changes applied to real scans (wider field, tilted beam, other energy) are
+  reported with the right size, and real scans repeated after months and years show plausible small changes. Results, open points
+  and the problems found this way: [docs/VALIDATION.md](docs/VALIDATION.md).
+* **A second calculation.** [tools/second_calculation.py](tools/second_calculation.py) uses no code of the program and gives the
+  same results for 920 of these scans (5,571 values), except where the samples lie so far apart that the shape between them is not
+  known. For your own files: `python tools/second_calculation.py my_scans`.
 * **Synthetic beams.** `pytest` compares every parameter with analytic beams whose true values are calculated independently, and
   gamma with closed-form results (to 1e-9) and brute force. It also tests noise, scaling, shifting, mirroring and resampling,
   the file readers, pairing, tolerances and verdicts, the command line, the PDF report, the web app and the site build.
@@ -113,10 +117,11 @@ Documents:
 
 ## Status
 
-The library, the command line, the web app and the PDF report are done and tested on published data. Before clinical use,
-compare the results with those of your own scanner software for the same scans. For PTW BeamScan it was made by one user for FFF profiles only (they matched); it is still open for the rest,
-as are the decisions D1–D6 in RESEARCH.md. IBA, w2CAD and Sun Nuclear files do not state which side of a profile is left:
-check it once for your export path.
+Version 0.1.0 is the first release. The library, the command line, the web app and the PDF report are done and tested on
+published data. Before clinical use, compare the results with those of your own scanner software for the same scans. For PTW
+BeamScan one user has done this for FFF profiles, and the values matched; it is still open for depth doses and electrons, as are
+the decisions D1–D6 in [RESEARCH.md](docs/RESEARCH.md). IBA, w2CAD and Sun Nuclear files do not state which side of a profile is
+left: check it once for your export path.
 
 ## License
 

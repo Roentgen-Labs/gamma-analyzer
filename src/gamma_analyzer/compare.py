@@ -16,7 +16,7 @@ import numpy as np
 
 from .depthdose import DepthDoseAnalysis, DepthDoseOptions, analyze_depth_dose
 from .gamma import GammaCriteria, GammaResult, gamma_1d
-from .model import Curve, Scan, ScanMeta
+from .model import Curve, Modality, Scan, ScanMeta
 from .profiles import ProfileAnalysis, ProfileOptions, analyze_profile
 from .protocols.aerb import TOLERANCE_LABELS, Limit, Tolerance, ToleranceSet, acceptance_limits, analysis_kind
 
@@ -190,6 +190,11 @@ def _looks_mirrored(ra: ProfileAnalysis, ma: ProfileAnalysis) -> str | None:
 
 
 # -- pairing ------------------------------------------------------------------------------------------------------
+def _applicator(m: ScanMeta) -> str | None:
+    """PTW files name the electron applicator in the WEDGE entry."""
+    return m.raw.get("WEDGE") if m.modality is Modality.ELECTRON else None
+
+
 def setup_differences(ref: Scan, meas: Scan) -> tuple[list[str], list[str]]:
     """(blocking differences under the pairing rule, informative differences)."""
     blocking: list[str] = []
@@ -251,6 +256,7 @@ def setup_differences(ref: Scan, meas: Scan) -> tuple[list[str], list[str]]:
         info.append(f"scanner-software processing differs: {a.processing or 'none'} vs {b.processing or 'none'}")
     for name, va, vb in (("machine", a.machine, b.machine), ("detector", a.detector, b.detector),
                          ("detector type", a.detector_type, b.detector_type), ("EPOM", a.epom, b.epom),
+                         ("electron applicator", _applicator(a), _applicator(b)),
                          ("profile scan speed", a.raw.get("SCAN_SPEED_PROFILE"), b.raw.get("SCAN_SPEED_PROFILE")),
                          ("PDD scan speed", a.raw.get("SCAN_SPEED_PDD"), b.raw.get("SCAN_SPEED_PDD"))):
         if va is not None and vb is not None and str(va).strip() != str(vb).strip():

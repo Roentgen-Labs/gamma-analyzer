@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>gamma-analyzer: linac beam data against the commissioning baseline</title>
-<meta name="description" content="Free, open-source tool that compares linac water-tank profiles and depth doses with their commissioning baseline: AERB beam parameters (AERB un-flat beam method for FFF), tolerances, exact 1D gamma and a PDF report. Runs in your browser.">
+<title>Check and verify your linac beam data | gamma-analyzer</title>
+<meta name="description" content="Check and verify your linac beam data. Free, open-source tool that compares water-tank profiles and depth doses with your baseline: AERB beam parameters (AERB un-flat beam method for FFF), tolerances, exact 1D gamma and a PDF report. Runs in your browser.">
 <link rel="canonical" href="{{site_url}}">
-<meta property="og:title" content="gamma-analyzer: beam data against the commissioning baseline">
+<meta property="og:title" content="Check and verify your linac beam data">
 <meta property="og:description" content="AERB parameters, tolerances and 1D gamma for linac profiles and depth doses. Nothing to install.">
 <meta property="og:url" content="{{site_url}}">
 <meta property="og:image" content="{{site_url}}{{figure}}">
@@ -111,7 +111,7 @@ footer p{margin:.3rem 0}
 
 <div class="hero">
   <div class="wrap">
-    <h1>Linac beam data against the commissioning baseline</h1>
+    <h1>Check and verify your linac beam data</h1>
     <p class="lead">Compare water-tank <strong>profiles and depth doses</strong> with their reference data: beam
       parameters by the protocol for the beam (the <strong>AERB un-flat beam method</strong> for FFF), deviations
       against the AERB tolerances, and an exact <strong>1D gamma</strong> analysis, with a PDF report for the QA
@@ -173,9 +173,13 @@ footer p{margin:.3rem 0}
     <div class="wrap">
       <h2>Methods and how they were checked</h2>
       <p class="sub">Every formula is tested against analytic beams whose true values are known; gamma against
-        closed-form results, brute force and PyMedPhys; the FFF inflection points against pylinac's NCS-33 Hill fit;
-        and the whole chain for invariance to scaling, shifting, mirroring and resampling, and under noise.</p>
+        closed-form results, brute force and PyMedPhys; the FFF inflection points against pylinac's NCS-33 Hill fit.
+        The program was then run on 1,592 published beam scans, and a second calculation that uses none of its
+        code confirmed the results of 920 of them.</p>
       <div class="grid">
+        <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/VALIDATION.md">Validation</a></h3><p>Results on
+          published beam data, against other programs and a second calculation, the problems found, and what is
+          still open.</p></div>
         <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/METHODS.md">Methods</a></h3><p>Every formula as
           implemented, with the accuracy measured for it.</p></div>
         <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/RESEARCH.md">Research</a></h3><p>The protocols

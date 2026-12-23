@@ -1,4 +1,4 @@
-"""Linac beam-data constancy: exact 1D gamma and AERB/IEC beam parameters against the commissioning baseline.
+"""Check and verify your linac beam data: AERB/IEC beam parameters and exact 1D gamma against your baseline.
 
 Reads water-tank scans (PTW mcc, IBA OmniPro ASCII, w2CAD, text/CSV), computes profile parameters (AERB un-flat
 beam method for FFF beams, AERB/IEC 60976 for flattened photons, AERB for electrons) and depth-dose parameters,
@@ -7,7 +7,7 @@ and compares a measurement with its reference by parameter deviations and an exa
 Not a medical device: the results support, and do not replace, the judgement of a qualified medical physicist.
 """
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 from .compare import Comparison, ComparisonOptions, compare, pair_scans  # noqa: E402
 from .depthdose import DepthDoseAnalysis, DepthDoseOptions, analyze_depth_dose  # noqa: E402

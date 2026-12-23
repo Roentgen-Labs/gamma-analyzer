@@ -46,7 +46,8 @@ number of the chamber (`#12`) in the third column.
 | `SCAN_DIAGONAL`, `SCAN_ANGLE` | a diagonal name, or an angle that is not a multiple of 90°, makes the profile a diagonal one. Some programs write 90 for every in-plane scan, so multiples of 90 say nothing |
 | `MODALITY` | `X` photons; `E` or `EL` electrons |
 | `ENERGY`, `SSD`, `ISOCENTER`, `FIELD_INPLANE`, `FIELD_CROSSPLANE`, `SCAN_DEPTH`, `WEDGE_ANGLE` | set-up (mm, MV/MeV). Arrays write `SCAN_DEPTH=0`: the depth is then unknown |
-| `FILTER` | `FFF`/`UNFLAT`/`FLATTENING_FILTER_FREE` → FFF; `FF`/`FLAT`/`FLATTENED`/`STANDARD`/`STD` → flattened; other values → unknown, with a warning |
+| `FILTER` | `FFF`/`UNFLAT`/`FLATTENING_FILTER_FREE` → FFF; `FF`/`WFF`/`FLAT`/`FLATTENED`/`STANDARD`/`STD` → flattened; other values → unknown, with a warning |
+| `WEDGE` | photons: a wedge named here without `WEDGE_ANGLE` gives a warning. Electrons: the applicator (`App10x10`), reported when baseline and measurement differ |
 | `SCAN_OFFAXIS_INPLANE`, `SCAN_OFFAXIS_CROSSPLANE` | off-axis position: part of the pairing rule |
 | `COLL_OFFSET_INPLANE`, `COLL_OFFSET_CROSSPLANE` | centre of asymmetric fields: part of the pairing rule |
 | `INPLANE_AXIS_DIR`, `CROSSPLANE_AXIS_DIR` | direction of positive positions: `TARGET_GUN`/`GUN_TARGET`, `LEFT_RIGHT`/`RIGHT_LEFT`. Two scans with opposite directions are compared after mirroring the measurement |
@@ -108,14 +109,14 @@ names with units and the points. The field size is in cm. The SSD is not in the 
 ## w2CAD
 
 `$STOM` … `%KEY value` lines … `<X Y Z Dose>` points … `$ENOM`. There is no public specification. The layout below holds for
-the files of all five public sources that were found, which come from different programs.
+the files of all public sources that were found, which come from different programs.
 
 | Key | Used as |
 |---|---|
 | `<X Y Z Dose>` | **X = cross-plane, Y = in-plane, Z = depth**, mm (not the same as in RFA-300) |
 | `%FLSZ 400*150` | field size, **in-plane first** |
 | `%AXIS`, `%DPTH`, `%PNTS` | checked against the points |
-| `%TYPE` | types starting with `W` are wedged fields: gamma only |
+| `%TYPE` | types starting with `W` are wedged fields: gamma only. Depth doses (`OPD`, `WDD`, `MeasuredDepthDosesFor…`) whose points move along the first column only, from 0 on and at depth 0, are read as depth doses with a remark: Eclipse exports its open-beam curves this way |
 | `%WDGL`, `%SSD`, `%BMTY`, `%DETY`, `%DATE` | wedge angle, SSD, photons/electrons, detector type, date (`DD-MM-YYYY`) |
 | `%ENERGY` | often missing: then it must be entered, and so must "FFF" |
 

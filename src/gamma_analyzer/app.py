@@ -7,6 +7,7 @@ the project's GitHub Pages) Python runs inside the browser, so the files are not
 from __future__ import annotations
 
 import json
+import math
 import sys
 from datetime import datetime
 
@@ -58,12 +59,18 @@ from gamma_analyzer.profiles import ProfileAnalysis, ProfileOptions, analyze_pro
 from gamma_analyzer.readers import decode, read_text
 from gamma_analyzer.report import EDGE_METHODS, overall_verdict
 
-st.set_page_config(page_title="Gamma analyzer: beam data against the baseline", page_icon="\u2622", layout="wide")
+st.set_page_config(page_title="Check and verify your linac beam data | Gamma analyzer", page_icon="\u2622", layout="wide")
 
 REPO_URL = "https://github.com/Roentgen-Labs/gamma-analyzer"
 FORMATS = ("Formats: PTW mcc, IBA RFA-300 ASCII, OmniPro-Accept text, w2CAD, Sun Nuclear text (snctxt), and plain "
            "text or CSV tables.")
 IN_BROWSER = sys.platform == "emscripten"  # stlite / Pyodide
+
+
+def drawing_time(n: int) -> str:
+    """How long the PDF of ``n`` results takes in the browser (measured: 10 results 15 s, 40 results 46 s)."""
+    return (f"In the browser this takes about {5 * math.ceil((n + 5) / 5)} seconds. The page does not react until the report "
+            "is ready.")
 
 
 # -- cached computations (keyed by file content and settings) --------------------------------------------------
@@ -134,7 +141,7 @@ def beam_hint(warnings: list[str]) -> None:
 # ================================================================================================================
 with st.sidebar:
     st.title("Gamma analyzer")
-    st.caption(f"Linac beam data against the commissioning baseline \u00b7 v{__version__}")
+    st.caption(f"Check and verify your linac beam data \u00b7 v{__version__}")
     up_ref = st.file_uploader("Baseline (reference) files", accept_multiple_files=True, key="up_ref",
                               help="The commissioning data or the last accepted measurement; several files, and "
                                    "several scans in a file, are fine. " + FORMATS)
@@ -347,7 +354,7 @@ with tab_res:
     for e in errors:
         st.error(e)
     if mode == "empty":
-        st.markdown("### Compare beam scans with their baseline")
+        st.markdown("### Check and verify your linac beam data")
         st.markdown(
             "1. Add the **baseline** files (commissioning or last accepted data) and today's **measurement** files "
             f"in the sidebar. {FORMATS}\n"
@@ -484,7 +491,10 @@ with tab_rep:
                      *(f"{c.measured.label}|{c.reference.label}|{c.verdict}|{c.gamma.pass_rate}"
                        for c in comparisons), *(a.scan.label for a in analyses), *(p.measured.label for p in unpaired)]
         signature = digest(sig_parts)
-        if st.button("Create the PDF report", type="primary", icon=":material/picture_as_pdf:"):
+        clicked = st.button("Create the PDF report", type="primary", icon=":material/picture_as_pdf:")
+        if IN_BROWSER:  # Python and the page share one thread there: no spinner is shown while it draws
+            st.caption(drawing_time(len(comparisons) or len(analyses)))
+        if clicked:
             from gamma_analyzer.report import ReportInfo, analysis_report, comparison_report
 
             info = ReportInfo(title=title or default_title, institution=institution, machine=machine,
@@ -552,8 +562,11 @@ a change of the beam since commissioning is seen early.
 ### How it was checked
 
 Every formula is tested against analytic beams whose true values are known, against brute-force and PyMedPhys
-gamma, and against pylinac's NCS-33 edges. The methods, their measured accuracy and the open points are in
-[METHODS.md]({REPO_URL}/blob/main/docs/METHODS.md) and [RESEARCH.md]({REPO_URL}/blob/main/docs/RESEARCH.md).
+gamma, and against pylinac's NCS-33 edges. The program was then run on 1,592 published beam scans, and a second
+calculation that uses none of its code confirmed the results of 920 of them:
+[VALIDATION.md]({REPO_URL}/blob/main/docs/VALIDATION.md).
+The methods, their measured accuracy and the open points are in [METHODS.md]({REPO_URL}/blob/main/docs/METHODS.md) and
+[RESEARCH.md]({REPO_URL}/blob/main/docs/RESEARCH.md).
 
 ### Your data
 

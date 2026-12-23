@@ -68,8 +68,9 @@ def steep_region(a: ProfileAnalysis, side: int) -> tuple[tuple[float, float], tu
 
 # -- figures ------------------------------------------------------------------------------------------------------
 def _axes(fig, box: tuple[float, float, float, float], title: str, a: ProfileAnalysis, baseline: ProfileAnalysis | None,
-          t: Theme):
-    """The frame of both figures: 0-120 % on an axis through the CAX, dotted grid, the profile."""
+          t: Theme, covered: tuple[int, ...] = ()):
+    """The frame of both figures: 0-120 % on an axis through the CAX (without the numbers a label would cover), dotted
+    grid, the profile."""
     from matplotlib.lines import Line2D
 
     page = Page(fig)
@@ -90,7 +91,7 @@ def _axes(fig, box: tuple[float, float, float, float], title: str, a: ProfileAna
     ax.tick_params(axis="x", colors=t.ink2, labelsize=6.5, length=2.0, width=0.5)
     ax.tick_params(axis="y", length=0, labelleft=False)
     ax.axvline(0.0, color=t.ink2, linewidth=0.7, zorder=2)
-    for v in range(10, 121, 10):
+    for v in sorted(set(range(10, 121, 10)) - set(covered)):
         ax.text(0.0, v + 0.4, f"{v} ", ha="right", va="bottom", fontsize=5.4, color=t.ink2, zorder=6)
     if baseline is not None:
         ax.plot(baseline.x, baseline.p, color=t.baseline, linewidth=0.9, zorder=3)
@@ -167,7 +168,7 @@ def draw_figure1(fig, box: tuple[float, float, float, float], a: ProfileAnalysis
 def draw_figure2(fig, box: tuple[float, float, float, float], a: ProfileAnalysis, baseline: ProfileAnalysis | None = None,
                  t: Theme = LIGHT) -> None:
     """AERB Figure 2: degree of un-flatness."""
-    ax, _ = _axes(fig, box, "AERB Figure 2: degree of un-flatness", a, baseline, t)
+    ax, _ = _axes(fig, box, "AERB Figure 2: degree of un-flatness", a, baseline, t, covered=(80, 70, 50))
     for level in (90, 75, 60):
         left, right, width = (a.get(f"x{level}_{k}") for k in ("left", "right", "width"))
         for side, distance in ((-1, left), (+1, right)):

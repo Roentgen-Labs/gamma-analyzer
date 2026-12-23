@@ -1,6 +1,6 @@
 # Gamma Analyzer — research and design specification
 
-**Status:** draft 0.4, 21 December 2026. Phase 1 (library, readers, gamma, verification tests, CLI) and Phase 2
+**Status:** version 0.5, 24 December 2026, for release 0.1.0. Phase 1 (library, readers, gamma, verification tests, CLI) and Phase 2
 (web app, PDF report, browser build for GitHub Pages) are implemented. Where the implementation departs from draft
 0.1 the text below is corrected and marked *(Phase 1)* or *(Phase 2)*; the evidence for each change is in
 [METHODS.md](METHODS.md). The program was then tested on published beam data ([VALIDATION.md](VALIDATION.md)); the
@@ -44,11 +44,14 @@ changes that followed are listed below.
 >    axis directions are mirrored (§6).
 > 4. Rp uses a slope fitted over the width of the fall-off (§4.3).
 > 5. AERB's electron limits apply near dmax only (§2.4). The IEC flattened area on diagonals ends 2·dm before the edge (§2.3).
+> 6. The window of the Hill fit follows the fitted inflection point, so that one odd sample cannot move it (§2.5).
 
 This document is the basis for building the tool. It records which protocol each calculation follows, the exact
 formula behind every reported number, the choices still open, and how the software will be verified before a
-physicist relies on it. Items marked ⚠ come from memory or secondary sources and must be checked against the
-primary text before release.
+physicist relies on it. Items marked ⚠ could not be checked against the primary text. Three are left in version 0.1.0, and
+none of them changes a result silently: the depth at which AERB wants electron flatness measured (named in the limit that the
+program shows), which of two definitions of the X-ray contamination AERB means (both are reported), and the full conversion of
+ionisation curves (not implemented; R50 is converted by TRS-398 and a note says so).
 
 ---
 
@@ -405,9 +408,9 @@ Nothing is released until every item below passes in CI on Windows and Linux.
 | V4 | Synthetic FFF and flattened profiles with known edges, widths and slopes, sampled at 0.5/1/2/3 mm, noiseless and with 0.3 % noise | IP < 0.05 mm (noiseless, ≤ 1 mm sampling); widths < 0.05 mm; penumbra < 0.1 mm; flatness/symmetry < 0.01 %. *Achieved (Phase 1): widths ≤ 0.01 mm; local-cubic IP ≤ 0.05 mm; Hill IP ≤ 0.2 mm (model offset, see METHODS.md); symmetry/flatness ≤ 0.01 %* |
 | V5 | Invariances: scaling the signal; shifting by +1 mm (centre +1 mm, widths unchanged); mirroring (symmetry sign flips); resampling | Exact or within V4 limits |
 | V6 | PDD: analytic depth-dose model with known dmax and PDD values; electron curves with known R50/Rp | dmax < 0.3 mm, PDD < 0.05 %, R50 < 0.1 mm. *Achieved (Phase 1): photon dmax ≤ 0.25 mm; PDD ≤ 0.16 % (normalised to the fitted maximum); R50 ≤ 0.02 mm; Rp ≤ 0.3 mm* |
-| V7 | Parsers: real files (point counts, first/last values, metadata), the IBA example, and the same scan in two formats | Exact. *Achieved: 43 published files; PTW files equal to PyMedPhys' reader (VALIDATION.md)* |
+| V7 | Parsers: real files (point counts, first/last values, metadata), the IBA example, and the same scan in two formats | Exact. *Achieved: 43 published files, PTW files equal to PyMedPhys' reader; then 295 files that had played no part in the development, none refused (VALIDATION.md)* |
 | V8 | **PTW BeamScan's own analysis** of the same files, and pylinac's Hill-fit edges | Positions/widths within 0.2 mm, OAR/symmetry/PDD within 0.2 %; every difference explained. *pylinac: achieved; BeamScan: FFF Table 1 values reported to match by a user, not recorded; depth doses and electrons open* |
-| V9 | Web app gives the same numbers as the library (as trs398-calibrator does) | Exact |
+| V9 | Web app gives the same numbers as the library (as trs398-calibrator does) | Exact. *Achieved: 58 comparisons of public files in the browser, 10,964 numbers (VALIDATION.md)* |
 
 [VALIDATION.md](VALIDATION.md) holds the results on published data, printed by `tools/validation_study.py`.
 
@@ -457,7 +460,8 @@ gamma-analyzer/
     cli.py                  gamma-analyzer scans | analyze | compare | app
     baseline.py             baseline library and trend records (JSON)                        (Phase 4)
   tests/                    V1–V8, app, report, site
-  tools/                    build_site.py (GitHub Pages), make_examples.py, fetch_public_data.py, validation_study.py
+  tools/                    build_site.py (GitHub Pages), make_examples.py, fetch_public_data.py, validation_study.py,
+                            second_calculation.py (independent check of every parameter)
   docs/                     RESEARCH.md (this file), METHODS.md, FORMATS.md, VALIDATION.md
   site/                     GitHub Pages templates (stlite: Streamlit on Pyodide; data stay in the browser)
   .github/workflows/        tests (3.11–3.14, Linux + Windows, oldest Streamlit, cross-checks), pages
@@ -472,8 +476,9 @@ warnings → export PDF/CSV/JSON *(Phase 2: as built)*.
 **Build phases:**
 
 1. Core library, readers, gamma and all verification tests (V1–V8), CLI with CSV/JSON output. *(done)*
-2. Streamlit app and PDF report. *(done, with the GitHub Pages build and the CI workflows, not yet published)*
-3. Repository under Roentgen-Labs: publish, CI and GitHub Pages live, V8, first release. *(test with published data done)*
+2. Streamlit app and PDF report. *(done)*
+3. Repository under Roentgen-Labs: publish, CI and GitHub Pages live, V8, first release. *(done, 24 December 2026; V8 with BeamScan
+   for FFF profiles only)*
 4. Baseline library with trend charts since commissioning; optional Windows desktop program.
 
 ---

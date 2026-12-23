@@ -266,6 +266,24 @@ class Edge:
 
 
 METHODS = ("hill", "cubic", "derivative")
+HILL_ROUNDS = 5  # two are enough on every public profile
+
+
+def _centred_hill(x: np.ndarray, p: np.ndarray, side: int, guess: float, half_window: float, min_points: int) -> HillFit | None:
+    """Hill fit in a window around the fitted inflection point itself.
+
+    The first window lies around the steepest sample. One odd sample beside the edge can put that several mm off, and an
+    off-centre window moves the inflection point (up to 0.5 mm on an analytic edge, 0.1 mm in a published scan).
+    """
+    fit = fit_hill(x, p, side, guess, half_window=half_window, min_points=min_points)
+    for _ in range(HILL_ROUNDS):
+        if fit is None or not fit.inside:
+            break
+        again = fit_hill(x, p, side, fit.position, half_window=half_window, min_points=min_points)
+        if again is None or not again.inside or again.window == fit.window:
+            break
+        fit = again
+    return fit
 
 
 def inflection_point(x: np.ndarray, p: np.ndarray, side: int, method: str = "hill", half_window: float = 8.0,
@@ -292,8 +310,8 @@ def inflection_point(x: np.ndarray, p: np.ndarray, side: int, method: str = "hil
     p_d = float(np.interp(deriv.position, x, p))
     width = edge_width(p_d, abs(deriv.slope))
     cubic = fit_cubic_inflection(x, p, deriv.position, float(np.clip(width, 2.0, 10.0)))
-    hill = fit_hill(x, p, side, cubic.position if cubic is not None and cubic.inside else deriv.position,
-                    half_window=half_window, min_points=min_points)
+    hill = _centred_hill(x, p, side, cubic.position if cubic is not None and cubic.inside else deriv.position,
+                         half_window, min_points)
     cubic_ok = cubic is not None and cubic.inside
     hill_ok = hill is not None and hill.inside
     if cubic_ok and hill_ok and abs(cubic.position - hill.position) > HILL_DERIVATIVE_WARN_MM:

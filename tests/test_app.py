@@ -2,6 +2,7 @@
 recompute them, and the PDF report and downloads are offered. File uploads cannot be simulated by AppTest; the
 code behind the upload tables is tested in test_appdata.py."""
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -46,7 +47,7 @@ def metric(at: AppTest, label: str) -> str:
 
 
 def test_starts_with_instructions(app):
-    assert any(m.value == "### Compare beam scans with their baseline" for m in app.markdown)
+    assert any(m.value == "### Check and verify your linac beam data" for m in app.markdown)
     assert [t.label for t in app.tabs] == ["Results", "Scans and pairing", "Settings", "Report and downloads", "About"]
     assert not app.error and not app.metric
     assert any("once there are results" in i.value for i in app.info)
@@ -138,6 +139,17 @@ def test_pdf_report_and_downloads(example):
     example.text_input(key="r_inst").input("Clinic").run()
     assert "Download the PDF report" not in [d.proto.label for d in example.get("download_button")]
     assert any("create the PDF again" in c.value for c in example.caption)
+
+
+def test_browser_version_says_how_long_the_report_takes(monkeypatch):
+    """There Python and the page share one thread: no spinner can be shown while the report is drawn."""
+    monkeypatch.setattr(sys, "platform", "emscripten")
+    at = AppTest.from_file(str(SRC / "app.py"), default_timeout=180)
+    at.run()
+    assert not at.exception and not any("takes about" in c.value for c in at.caption)
+    at.toggle(key="example").set_value(True).run()
+    assert not at.exception and 0 < len(library_results()) <= 5
+    assert any(c.value.startswith("In the browser this takes about 10 seconds.") for c in at.caption)
 
 
 def test_example_can_be_switched_off(example):
