@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Editors / tools
+.idea/
+.vscode/
+.claude/
+.ruff_cache/
+
+# Generated reports
+/reports/
+
+# Real clinical scans kept for local validation only (see tests/README.md)
+/tests/data/local/
+
+# GitHub Pages build
+/_site/
+
+# Public beam data downloaded by tools/fetch_public_data.py (other people's files, not redistributed)
+/tests/data/public/

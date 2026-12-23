@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Gamma analyzer: beam data against the baseline</title>
+<meta name="description" content="Compare linac water-tank profiles and depth doses with their commissioning baseline: AERB parameters, tolerances and 1D gamma, running in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%A2%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@{{stlite}}/build/stlite.css">
+<style>
+  .loading{font:15px/1.5 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#15202A;max-width:34rem;margin:18vh auto 0;padding:0 1.25rem}
+  .loading h1{font-size:1.35rem;margin:0 0 .5rem}
+  .loading p{margin:.4rem 0;color:#5B6770}
+  .loading a{color:#1D5FA8}
+  @media (prefers-color-scheme: dark){
+    body{background:#0e1117}
+    .loading{color:#E4EAED}
+    .loading p{color:#9AAAB3}
+    .loading a{color:#6FA8E8}
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="loading">
+    <h1>Loading the gamma analyzer…</h1>
+    <p>It runs entirely in your browser: the scans you open are read on this computer and not uploaded.</p>
+    <p>The first visit downloads Python and its libraries, which can take a minute or two. Later visits are faster.</p>
+    <noscript><p><strong>The app needs JavaScript.</strong></p></noscript>
+    <p><a href="../">Back to the home page</a></p>
+  </div>
+</div>
+<script type="module">
+import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@{{stlite}}/build/stlite.js";
+
+// gamma-analyzer {{version}}, built from this repository and installed in the browser.
+// The console shows "Download Button fetch error" for every download button: Streamlit pre-fetches the file from
+// stlite's placeholder host (stlite.invalid), which fails; the click itself is served by stlite and works.
+const wheel = new URL("./{{wheel}}", window.location.href).href;
+
+mount(
+  {
+    requirements: [wheel{{requirements}}],
+    entrypoint: "streamlit_app.py",
+    files: {
+      "streamlit_app.py": 'import runpy\nrunpy.run_module("gamma_analyzer.app", run_name="__main__")\n',
+    },
+    streamlitConfig: {
+      "client.toolbarMode": "viewer",
+      "browser.gatherUsageStats": false,
+    },
+  },
+  document.getElementById("root"),
+);
+</script>
+</body>
+</html>

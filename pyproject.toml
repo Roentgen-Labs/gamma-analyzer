@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gamma-analyzer"
+dynamic = ["version"]
+description = "Linac beam-data constancy: exact 1D gamma and AERB/IEC profile and depth-dose parameters against the commissioning baseline"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Roentgen Labs" }]
+keywords = ["medical physics", "radiotherapy", "linac", "quality assurance", "gamma index", "beam profile", "PDD",
+            "FFF", "AERB", "IEC 60976", "water tank", "BeamScan", "mcc"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+pdf = ["matplotlib>=3.8"]  # PDF report and PNG figures
+app = ["streamlit>=1.51", "matplotlib>=3.8"]  # web app (gamma-analyzer app)
+dev = ["pytest>=8", "matplotlib>=3.8", "streamlit>=1.51"]
+# Independent implementations used only as cross-checks in the test suite (tests skip when absent).
+validation = ["pymedphys>=0.39", "pylinac>=3.20"]
+
+[project.scripts]
+gamma-analyzer = "gamma_analyzer.cli:main"
+
+[project.urls]
+Homepage = "https://roentgen-labs.github.io/gamma-analyzer/"
+Source = "https://github.com/Roentgen-Labs/gamma-analyzer"
+Issues = "https://github.com/Roentgen-Labs/gamma-analyzer/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "gamma_analyzer.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gamma_analyzer = ["examples/*.mcc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["slow: builds a wheel with pip (a few seconds)"]

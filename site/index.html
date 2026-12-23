@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gamma-analyzer: linac beam data against the commissioning baseline</title>
+<meta name="description" content="Free, open-source tool that compares linac water-tank profiles and depth doses with their commissioning baseline: AERB beam parameters (AERB un-flat beam method for FFF), tolerances, exact 1D gamma and a PDF report. Runs in your browser.">
+<link rel="canonical" href="{{site_url}}">
+<meta property="og:title" content="gamma-analyzer: beam data against the commissioning baseline">
+<meta property="og:description" content="AERB parameters, tolerances and 1D gamma for linac profiles and depth doses. Nothing to install.">
+<meta property="og:url" content="{{site_url}}">
+<meta property="og:image" content="{{site_url}}{{figure}}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%A2%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F4F6F5; --surface:#FFFFFF; --line:#D5DBD8; --ink:#15202A; --muted:#55626B;
+  --slate:#1E2B33; --slate-2:#2B3A44; --on-slate:#E6ECEF; --on-slate-muted:#AFC0C9;
+  --accent:#1D5FA8; --accent-soft:#E7EFF8; --laser:#22D673;
+  --warn-bg:#FFF6E3; --warn-line:#E8B54A; --warn-ink:#5A3B00;
+  --code-bg:#EEF1F0;
+  --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:Consolas,"SF Mono",Menlo,ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11191F; --surface:#18232B; --line:#2C3B45; --ink:#E4EAED; --muted:#9AAAB3;
+    --slate:#0B1216; --slate-2:#1A262E;
+    --accent:#6FA8E8; --accent-soft:#1B2C3D;
+    --warn-bg:#2A2212; --warn-line:#8A6A24; --warn-ink:#F1D9A6;
+    --code-bg:#0F171C;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.55 var(--ui);color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+img{max-width:100%;height:auto;display:block}
+code,pre{font-family:var(--mono);font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+
+/* header */
+.top{background:var(--slate);color:var(--on-slate)}
+.top .wrap{display:flex;align-items:center;gap:1.25rem;min-height:3.25rem;flex-wrap:wrap}
+.brand{font-weight:650;color:var(--on-slate);text-decoration:none;letter-spacing:.01em;display:flex;align-items:center;gap:.5rem}
+.brand i{width:.6rem;height:.6rem;border-radius:50%;background:var(--laser);box-shadow:0 0 8px var(--laser)}
+.top nav{display:flex;gap:1.1rem;margin-left:auto;flex-wrap:wrap}
+.top nav a{color:var(--on-slate-muted);text-decoration:none;font-size:.94rem}
+.top nav a:hover{color:var(--on-slate)}
+
+/* hero */
+.hero{background:linear-gradient(180deg,var(--slate) 0,var(--slate-2) 100%);color:var(--on-slate);padding:3.5rem 0 3rem}
+.hero h1{font-size:clamp(1.9rem,4.2vw,2.8rem);line-height:1.15;margin:0 0 1rem;max-width:24ch;letter-spacing:-.01em}
+.hero p.lead{font-size:1.15rem;color:var(--on-slate-muted);max-width:62ch;margin:0 0 1.75rem}
+.hero p.lead strong{color:var(--on-slate);font-weight:600}
+.actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.2rem;border-radius:6px;font-weight:600;text-decoration:none;border:1px solid transparent}
+.btn.primary{background:#2F7AD0;color:#fff}
+.btn.primary:hover{background:#2468B6}
+.btn.ghost{color:var(--on-slate);border-color:#4A5D69}
+.btn.ghost:hover{background:#2F404B}
+.meta{margin-top:1.25rem;font-size:.9rem;color:var(--on-slate-muted)}
+
+/* sections */
+main section{padding:2.75rem 0;border-bottom:1px solid var(--line)}
+main section:last-child{border-bottom:0}
+h2{font-size:1.55rem;line-height:1.25;margin:0 0 .75rem}
+h3{font-size:1.08rem;margin:0 0 .35rem}
+.sub{color:var(--muted);max-width:68ch;margin:0 0 1.5rem}
+
+.notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-left-width:5px;color:var(--warn-ink);
+  border-radius:6px;padding:1rem 1.2rem;margin:2rem 0 0}
+.notice strong{display:block;margin-bottom:.2rem}
+.notice a{color:inherit}
+
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1.1rem 1.2rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+
+.split{display:grid;gap:2rem;grid-template-columns:.9fr 1.1fr;align-items:start}
+.split>*,.steps>*,.grid>*{min-width:0}  /* let long code lines scroll instead of widening the page */
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.split ul{padding-left:1.2rem;margin:.5rem 0 1.25rem}
+.split li{margin:.3rem 0}
+figure{margin:0}
+figure img{border:1px solid var(--line);border-radius:6px;background:#fff}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.45rem}
+
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;overflow-x:auto;margin:.5rem 0 1rem}
+.steps{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+
+footer{background:var(--slate);color:var(--on-slate-muted);font-size:.9rem;padding:1.75rem 0}
+footer a{color:var(--on-slate)}
+footer p{margin:.3rem 0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><i aria-hidden="true"></i>gamma-analyzer</a>
+    <nav aria-label="Site">
+      <a href="app/">App</a>
+      <a href="#example">Example</a>
+      <a href="#methods">Methods</a>
+      <a href="#install">Install</a>
+      <a href="{{repo_url}}">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>Linac beam data against the commissioning baseline</h1>
+    <p class="lead">Compare water-tank <strong>profiles and depth doses</strong> with their reference data: beam
+      parameters by the protocol for the beam (the <strong>AERB un-flat beam method</strong> for FFF), deviations
+      against the AERB tolerances, and an exact <strong>1D gamma</strong> analysis, with a PDF report for the QA
+      record.</p>
+    <div class="actions">
+      <a class="btn primary" href="app/">Open the app</a>
+      <a class="btn ghost" href="{{repo_url}}">Source on GitHub</a>
+    </div>
+    <p class="meta">Version {{version}} · MIT licence · runs in your browser: the scans you open are not uploaded.</p>
+  </div>
+</div>
+
+<main>
+  <section id="features">
+    <div class="wrap">
+      <h2>What it reads and reports</h2>
+      <p class="sub">Add the baseline files and today's measurement. Each measured scan is paired with the baseline
+        scan of the same beam, field, depth and SSD, and every pair gets its parameters, deviations and gamma.</p>
+      <div class="grid">
+        <div class="card"><h3>FFF photon profiles</h3><p>AERB un-flat beam method: inflection points (Hill fit,
+          NCS-33) and their separation, RDV, penumbra between 1.6 and 0.4 × RDV, X90/X75/X60 lateral widths, OAR
+          at ±3 cm and IEC symmetry. FFF fields below 10×10 follow AERB rule 2(c).</p></div>
+        <div class="card"><h3>Flattened photons and electrons</h3><p>IEC 60976 / AERB flatness and symmetry in the
+          flattened area, 50 % field size and 80–20 % penumbra; the AERB/IEC electron definitions.</p></div>
+        <div class="card"><h3>Depth doses</h3><p>dmax from a fit of the peak, PDD at 5, 10 and 20 cm, PDD20,10 and
+          TRS-398 TPR20,10 estimates; for electrons R100, R90, R80, R50, Rp, z<sub>ref</sub> and the X-ray
+          contamination.</p></div>
+        <div class="card"><h3>Gamma</h3><p>Exact 1D gamma, global or local, with a low-dose threshold and pass rates
+          in the field, the penumbra and the tail; 1 %/1 mm and 3 %/3 mm alongside the chosen criterion.</p></div>
+        <div class="card"><h3>Files</h3><p>PTW mcc (BeamScan, MEPHYSTO), IBA OmniPro / RFA-300 ASCII, w2CAD and
+          text/CSV, several scans per file. The set-up can be completed by hand for files that do not state it.</p></div>
+        <div class="card"><h3>Report</h3><p>A PDF for the QA record: the verdict, a figure per comparison, every
+          parameter with its baseline, deviation and tolerance, the warnings, and lines for the physicist's
+          signature. CSV and JSON for your own records.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="example">
+    <div class="wrap split">
+      <div>
+        <h2>Why both gamma and the parameters</h2>
+        <p>In the example built into the app, the measured FFF in-plane field is 3 mm wider than at commissioning.
+          Gamma at {{example_criteria}} passes {{example_gamma}} % of the points, because each edge moves by only
+          1.5 mm, inside the distance criterion.</p>
+        <p>The separation of the inflection points, the AERB measure of FFF field size, differs from the baseline by
+          {{example_ip}} mm, outside the {{example_tol}} tolerance, so the comparison fails.</p>
+        <p><a href="app/">Open the app</a> and switch on <em>Show the example</em> to see every value.</p>
+      </div>
+      <figure>
+        <img src="{{figure}}" width="1062" height="738" alt="The example comparison: baseline and measured FFF profiles almost overlap, the dose difference peaks at the field edges, and gamma stays below 1 everywhere.">
+        <figcaption>The example comparison as drawn in the report: baseline (blue) and measurement (orange), their dose
+          difference, and gamma.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="methods">
+    <div class="wrap">
+      <h2>Methods and how they were checked</h2>
+      <p class="sub">Every formula is tested against analytic beams whose true values are known; gamma against
+        closed-form results, brute force and PyMedPhys; the FFF inflection points against pylinac's NCS-33 Hill fit;
+        and the whole chain for invariance to scaling, shifting, mirroring and resampling, and under noise.</p>
+      <div class="grid">
+        <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/METHODS.md">Methods</a></h3><p>Every formula as
+          implemented, with the accuracy measured for it.</p></div>
+        <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/RESEARCH.md">Research</a></h3><p>The protocols
+          (AERB, IEC 60976, NCS-33, TRS-398), the design decisions and the open points.</p></div>
+        <div class="card"><h3><a href="{{repo_url}}/blob/main/docs/FORMATS.md">File formats</a></h3><p>What is read
+          from each format, and the assumptions to confirm with your own exports.</p></div>
+      </div>
+      <div class="notice" role="note">
+        <strong>Not a medical device.</strong>
+        Results support, and do not replace, the judgement of a qualified medical physicist. The tolerances are the
+        AERB values, with local defaults where AERB gives none: check them against your own QA programme in the app's
+        settings. {{status}}
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Run it on your own computer</h2>
+      <p class="sub">The app on this site needs nothing installed. To run it on a computer or a hospital server
+        instead, or from the command line, install it with Python 3.11 or newer.</p>
+      <div class="steps">
+        <div>
+          <h3>Web app</h3>
+<pre><code>pip install "gamma-analyzer[app] @ git+{{repo_url}}"
+gamma-analyzer app</code></pre>
+        </div>
+        <div>
+          <h3>Command line</h3>
+<pre><code>gamma-analyzer compare -r baseline.mcc -m today.mcc --pdf report.pdf
+gamma-analyzer analyze today.mcc --csv parameters.csv</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>gamma-analyzer {{version}} · MIT licence · <a href="{{repo_url}}">source, issues and documentation on GitHub</a></p>
+    <p>A Roentgen Labs project.</p>
+  </div>
+</footer>
+
+</body>
+</html>
