@@ -22,7 +22,8 @@ from gamma_analyzer.export import DISCLAIMER
 HOST = "127.0.0.1"
 FIRST_PORT = 8501
 #: Streamlit settings of the app on a user's computer: no other computer can open it, and no usage statistics are sent.
-LOCAL_ONLY = {"server.address": HOST, "browser.gatherUsageStats": False}
+APP_SETTINGS = {"server.address": HOST, "browser.gatherUsageStats": False,
+                "client.toolbarMode": "viewer"}  # without Streamlit's "Deploy" button, which offers to publish an app
 
 
 def _ready(port: int) -> bool:
@@ -80,7 +81,7 @@ def run_app(streamlit_args: Sequence[str] = ()) -> int:
     port = int(str(given.get("server.port") or free_port()))
     url = f"http://{HOST}:{port}"
     options = {
-        **LOCAL_ONLY,
+        **APP_SETTINGS,
         "global.developmentMode": False,  # Streamlit takes a program built with PyInstaller for its own source tree
         "server.fileWatcherType": "none",
         "logger.hideWelcomeMessage": True,

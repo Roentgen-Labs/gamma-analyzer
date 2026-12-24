@@ -31,6 +31,7 @@ def test_a_double_click_starts_the_app_for_this_computer_only(started, monkeypat
     assert desktop.main() == 0
     options = started["options"]
     assert options["server.address"] == "127.0.0.1" and options["browser.gatherUsageStats"] is False
+    assert options["client.toolbarMode"] == "viewer"  # no "Deploy" button
     assert started["loaded"] == options and started["path"].endswith("app.py")
     url = f"http://127.0.0.1:{options['server.port']}"
     text = capsys.readouterr().out
@@ -79,6 +80,7 @@ def test_the_app_command_passes_streamlit_options_on(monkeypatch):
     assert command[1:4] == ["-m", "streamlit", "run"] and command[-2:] == ["--server.port", "8600"]
     assert command[command.index("--server.address") + 1] == "127.0.0.1"
     assert command[command.index("--browser.gatherUsageStats") + 1] == "false"
+    assert command[command.index("--client.toolbarMode") + 1] == "viewer"
 
 
 def test_a_failed_start_shows_the_reason(monkeypatch, capsys):

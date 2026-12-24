@@ -322,13 +322,13 @@ def cmd_app(args) -> int:
     except ImportError:
         _err('the web app needs Streamlit:  pip install "gamma-analyzer[app]"')
         return 2
-    from .desktop import LOCAL_ONLY, run_app
+    from .desktop import APP_SETTINGS, run_app
 
     if getattr(sys, "frozen", False):  # gamma-analyzer.exe: there is no separate Python to call
         return run_app(args.streamlit_args)
     app = Path(__file__).with_name("app.py")
-    local = [text for name, value in LOCAL_ONLY.items() for text in (f"--{name}", str(value).lower())]
-    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), *local, *args.streamlit_args])
+    settings = [text for name, value in APP_SETTINGS.items() for text in (f"--{name}", str(value).lower())]
+    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), *settings, *args.streamlit_args])
 
 
 # -- parser -------------------------------------------------------------------------------------------------------

@@ -75,6 +75,7 @@ class Page:
     def __init__(self, connection: Any) -> None:
         self.socket = connection
         self.switches: dict[str, bool] = {}
+        self.toolbar = -1
 
     def run(self) -> list[Any]:
         """One run of the app with the present switches: the elements it draws."""
@@ -93,6 +94,8 @@ class Page:
             kind = message.WhichOneof("type")
             if kind == "delta" and message.delta.WhichOneof("type") == "new_element":
                 elements.append(message.delta.new_element)
+            elif kind == "new_session":
+                self.toolbar = message.new_session.config.toolbar_mode
             elif kind == "script_finished":
                 return elements
 
@@ -123,6 +126,7 @@ def wait_until_ready(program: subprocess.Popen, opener: urllib.request.OpenerDir
 
 def look_at_app(port: int, page: str) -> list[str]:
     """The start page and the example, without an error and with the verdict of this repository."""
+    from streamlit.proto.NewSession_pb2 import Config
     from websockets.sync.client import connect
 
     found = listens_elsewhere(port) + ([] if '<div id="root">' in page else ["the page is not delivered"])
@@ -142,6 +146,8 @@ def look_at_app(port: int, page: str) -> list[str]:
     for sign, drawn in ((f"v{__version__}", first), ("runs on your computer", first), (verdict.partition(": ")[2], second)):
         if sign not in texts(drawn):
             found.append(f"the app does not show {sign!r}")
+    if session.toolbar != Config.ToolbarMode.VIEWER:
+        found.append("the app shows Streamlit's Deploy button")
     if not any("vega" in str(e.WhichOneof("type")) for e in second):
         found.append("the app draws no chart")
     print(f"app: example {verdict!r}, {len(second)} elements, {len(found)} problems")
@@ -152,8 +158,6 @@ def check_app(exe: Path) -> list[str]:
     port = free_port(8650)
     address = f"http://{HOST}:{port}"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    unpacked = Path(tempfile.gettempdir())
-    before = set(unpacked.glob("_MEI*"))
     start = time.monotonic()
     with tempfile.TemporaryFile() as log:
         program = subprocess.Popen([str(exe), "app", "--server.port", str(port), "--server.headless", "true"], stdout=log,
@@ -163,14 +167,19 @@ def check_app(exe: Path) -> list[str]:
                 log.seek(0)
                 return [f"the app did not start: {log.read().decode('utf-8', 'replace')[-3000:]}"]
             print(f"app: ready after {time.monotonic() - start:.0f} s")
+            unpacked = list(Path(tempfile.gettempdir()).glob(f"_MEI{program.pid:08x}*"))  # PyInstaller names it by the process
             with opener.open(address, timeout=10) as answer:
                 found = look_at_app(port, answer.read().decode("utf-8"))
+            if not unpacked:
+                found.append("the temporary folder of the program was not found, so its removal cannot be checked")
             program.send_signal(signal.CTRL_BREAK_EVENT)  # an orderly end, as by closing the window
-            with contextlib.suppress(subprocess.TimeoutExpired):
+            try:
                 program.wait(30)
-                left = [p.name for p in set(unpacked.glob("_MEI*")) - before if (p / "gamma_analyzer").exists()]
-                print(f"app: ended, temporary folders left: {len(left)}")
+                left = [p.name for p in unpacked if p.exists()]
+                print(f"app: ended, temporary folders left: {len(left)} of {len(unpacked)}")
                 found += [f"temporary folder left: {name}" for name in left]
+            except subprocess.TimeoutExpired:
+                found.append("the program did not end within 30 s")
             log.seek(0)
             if b"Traceback" in (text := log.read()):
                 found.append(f"error message in the window: {text.decode('utf-8', 'replace')[-3000:]}")
