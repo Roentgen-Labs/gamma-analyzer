@@ -322,8 +322,13 @@ def cmd_app(args) -> int:
     except ImportError:
         _err('the web app needs Streamlit:  pip install "gamma-analyzer[app]"')
         return 2
+    from .desktop import LOCAL_ONLY, run_app
+
+    if getattr(sys, "frozen", False):  # gamma-analyzer.exe: there is no separate Python to call
+        return run_app(args.streamlit_args)
     app = Path(__file__).with_name("app.py")
-    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), *args.streamlit_args])
+    local = [text for name, value in LOCAL_ONLY.items() for text in (f"--{name}", str(value).lower())]
+    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), *local, *args.streamlit_args])
 
 
 # -- parser -------------------------------------------------------------------------------------------------------
@@ -397,7 +402,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    streamlit_args: list[str] = []
+    if argv[:1] == ["app"] and not {"-h", "--help"} & set(argv):  # argparse refuses options that it does not know
+        argv, streamlit_args = argv[:1], [a for a in argv[1:] if a != "--"]
     args = build_parser().parse_args(argv)
+    if streamlit_args:
+        args.streamlit_args = streamlit_args
     try:
         return int(args.func(args) or 0)
     except FileNotFoundError as exc:

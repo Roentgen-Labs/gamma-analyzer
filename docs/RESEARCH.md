@@ -455,7 +455,8 @@ gamma-analyzer/
     export.py               CSV and JSON
     plots.py, report.py     figures and the PDF report (matplotlib)                         (Phase 2)
     charts.py, appdata.py   interactive charts (Altair) and the app's tables                  (Phase 2)
-    app.py                  Streamlit app                                                     (Phase 2)
+    app.py, uploads.py      Streamlit app; keeps files from getting lost in its uploader      (Phase 2)
+    desktop.py              start of the Windows program (gamma-analyzer.exe)                 (Phase 2)
     examples/               synthetic example files for the app                              (Phase 2)
     cli.py                  gamma-analyzer scans | analyze | compare | app
     baseline.py             baseline library and trend records (JSON)                        (Phase 4)

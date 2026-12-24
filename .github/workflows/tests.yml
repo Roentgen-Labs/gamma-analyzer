@@ -45,7 +45,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]" "streamlit==1.51.0"
       - name: Test the app
-        run: python -m pytest -q tests/test_app.py tests/test_appdata.py
+        run: python -m pytest -q tests/test_app.py tests/test_appdata.py tests/test_desktop.py tests/test_uploads.py
 
   cross-check:
     # Independent implementations: PyMedPhys gamma and pylinac's NCS-33 edges (tests/test_crosscheck.py).

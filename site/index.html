@@ -118,9 +118,10 @@ footer p{margin:.3rem 0}
       record.</p>
     <div class="actions">
       <a class="btn primary" href="app/">Open the app</a>
+      <a class="btn ghost" href="{{repo_url}}/releases/latest/download/gamma-analyzer.exe">Download for Windows (.exe)</a>
       <a class="btn ghost" href="{{repo_url}}">Source on GitHub</a>
     </div>
-    <p class="meta">Version {{version}} · MIT licence · runs in your browser: the scans you open are not uploaded.</p>
+    <p class="meta">Version {{version}} · MIT licence · in the browser or on your computer: the scans you open are not uploaded.</p>
   </div>
 </div>
 
@@ -199,8 +200,11 @@ footer p{margin:.3rem 0}
   <section id="install">
     <div class="wrap">
       <h2>Run it on your own computer</h2>
-      <p class="sub">The app on this site needs nothing installed. To run it on a computer or a hospital server
-        instead, or from the command line, install it with Python 3.11 or newer.</p>
+      <p class="sub">For Windows there is a <a href="{{repo_url}}/releases/latest/download/gamma-analyzer.exe">single
+        program file</a>. It needs no installation and no internet connection: double-click it, and the app opens in your
+        browser. Only your own computer can reach it. The file has no paid code-signing certificate, so Windows may warn at the
+        first start (<em>More info</em>, <em>Run anyway</em>); on a hospital computer, ask your IT department first.</p>
+      <p class="sub">On other systems, on a hospital server or for the command line, install it with Python 3.11 or newer.</p>
       <div class="steps">
         <div>
           <h3>Web app</h3>

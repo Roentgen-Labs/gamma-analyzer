@@ -1,0 +1,49 @@
+name: windows-exe
+
+# Builds gamma-analyzer.exe, the Windows program, from this repository on a clean machine and tests it. The file attached
+# to a release is the one built here. GitHub signs where it comes from (main branch only); to check a download:
+#   gh attestation verify gamma-analyzer.exe --repo Roentgen-Labs/gamma-analyzer
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "tools/build_exe.py", "tools/check_exe.py", "LICENSE", ".github/workflows/windows-exe.yml"]
+  pull_request:
+    paths: ["src/**", "tools/build_exe.py", "tools/check_exe.py", "LICENSE", ".github/workflows/windows-exe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write      # for the signed statement of origin
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24" "scipy>=1.10" "matplotlib>=3.8" "streamlit>=1.51" pyinstaller
+          python tools/build_exe.py
+      - name: Test
+        run: python tools/check_exe.py dist/gamma-analyzer.exe
+      - name: SHA-256
+        run: Get-FileHash dist/gamma-analyzer.exe | Format-List
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/gamma-analyzer.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gamma-analyzer-windows
+          path: |
+            dist/gamma-analyzer.exe
+            dist/THIRD_PARTY_LICENSES.txt
+          if-no-files-found: error

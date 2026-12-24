@@ -77,6 +77,12 @@ def test_home_page_links_lead_to_files_in_the_site(site):
         assert (ROOT / doc).is_file(), doc
 
 
+def test_download_links_name_the_windows_program(site):
+    link = f"https://github.com/Roentgen-Labs/gamma-analyzer/releases/latest/download/{load('build_exe').NAME}.exe"
+    assert (site / "index.html").read_text(encoding="utf-8").count(f'href="{link}"') == 2
+    assert link in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
 def test_refuses_a_wheel_of_another_version(tmp_path):
     wheel = tmp_path / "gamma_analyzer-0.0.1-py3-none-any.whl"
     wheel.write_bytes(b"")

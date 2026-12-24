@@ -330,8 +330,8 @@ shows the library's verdicts, pass rates and failure counts for the shipped exam
 
 **Where the files go.** In the browser version on GitHub Pages the app runs on Pyodide (Python compiled to
 WebAssembly, via stlite): files are read in the visitor's browser and never uploaded. Run locally
-(`gamma-analyzer app`), the files go to the local Streamlit server, are kept in memory for the session and are not
-written to disk. Results are cached by file content and settings, so changing tabs does not recompute them.
+(the Windows program `gamma-analyzer.exe`, or `gamma-analyzer app`), the files go to a local Streamlit server that only this
+computer can reach, are kept in memory for the session and are not written to disk. Results are cached by file content and settings, so changing tabs does not recompute them.
 
 **FFF profiles in the form of AERB's 2012 guideline** (app and report, `aerb_form.py`):
 

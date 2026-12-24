@@ -119,6 +119,17 @@ as the baseline and another as the measurement (w2CAD, RFA-300), and PTW files w
 58 comparisons, 10,964 numbers: **none differs by more than a millionth**, and verdicts and warnings are the same. The PDF reports
 (160 pages) hold the same words and numbers, except for one last digit of a value that lies on the boundary of rounding.
 
+This test also showed that a file could get lost: it was added a few milliseconds after a calculation had started, and it was
+missing from the list without a message. Streamlit empties its queue of outgoing messages at that moment, and with it the answer
+to the upload request. In this window (1 to 14 ms) 10 of 23 files were lost before the correction and none of 38 after it.
+
+### The Windows program
+
+`gamma-analyzer.exe` contains its own Python and libraries. It was given the same public files as the app in the browser
+(`tools/check_exe.py`): **all 28,819 numbers and texts of the 58 comparisons are the same** as those of the program in this
+repository. The check also starts its app, reads the example as a browser does, and makes sure that other computers cannot reach it
+and that no temporary files are left when it ends. GitHub repeats it for every build.
+
 ### Gamma: PyMedPhys
 
 6 MV depth doses of two clinics (a TrueBeam and the linac of the University of Wisconsin), 2 %/2 mm, threshold 10 %. Both
@@ -307,3 +318,4 @@ program.
 | New files: electrons | PTW writes the applicator into the wedge entry; it was reported as a wedge without an angle | Read as the applicator; another applicator than in the baseline is reported |
 | New files: 60° wedges | "Check the field size" for 15 of 78 correct profiles: the thick side of the wedge moves the 50 % point inwards | Only gross errors are reported for wedged fields |
 | New files: Eclipse | Open-beam depth doses with the depth in the first column were read as profiles at depth 0 | Read as depth doses, with a remark |
+| The app in the browser | A file added within a few milliseconds of the start of a calculation was missing from the list, without a message | Streamlit's answer to the upload request is kept; no file is lost |

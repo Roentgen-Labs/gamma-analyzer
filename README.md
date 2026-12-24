@@ -31,11 +31,24 @@ tolerances, and a 1D gamma analysis, so that drift of the beam since commissioni
 * Writes a PDF report for the QA record (verdict, figures, every parameter with its baseline, deviation and
   tolerance, warnings, signature lines), and CSV/JSON.
 
-## Web app
+## Get the app
 
 **In the browser, nothing to install:** <https://roentgen-labs.github.io/gamma-analyzer/app/>. Python runs inside
 the browser (stlite on Pyodide), so the scans you open are read on your computer and are not uploaded. The first
 visit downloads Python and its libraries, which can take a minute or two.
+
+**For Windows, one file:** [gamma-analyzer.exe](https://github.com/Roentgen-Labs/gamma-analyzer/releases/latest/download/gamma-analyzer.exe).
+It needs no installation, no administrator rights and no internet connection.
+
+* Double-click it. A text window opens and, after a few seconds, the app in your browser. Keep the window open while you
+  work; close it to stop the program. Only your own computer can reach the app.
+* With arguments the same file is the command line: `gamma-analyzer.exe compare -r baseline.mcc -m measurement.mcc --pdf report.pdf`
+* The file has no paid code-signing certificate, so Windows may show "Windows protected your PC" at the first start. If you
+  want to run it, choose *More info*, then *Run anyway*. On a hospital computer, ask your IT department first.
+* It is built and tested by GitHub from the source code here. To check a download, compare
+  `Get-FileHash gamma-analyzer.exe` (PowerShell) with the SHA-256 on the [release page](https://github.com/Roentgen-Labs/gamma-analyzer/releases/latest).
+
+## Use the app
 
 Add the baseline files and today's measurement files; each measured scan is paired with the baseline scan of the
 same set-up (the pairing and the set-up can be edited), and each pair gets its parameters, deviations, AERB limits
@@ -44,13 +57,14 @@ and gamma, with linked interactive charts. *Show the example* loads synthetic fi
 gamma criteria, the FFF edge method, the percent convention and the tolerances, which can be changed to a local
 policy (the report lists every change).
 
-## Install
+## Install with Python
 
 Python 3.11 or newer.
 
 ```
 pip install "gamma-analyzer[app] @ git+https://github.com/Roentgen-Labs/gamma-analyzer"
-gamma-analyzer app        # the web app on this computer (http://localhost:8501)
+gamma-analyzer app        # the app on this computer; other computers cannot open it
+gamma-analyzer app --server.address 0.0.0.0   # on a server: for the computers of the network
 ```
 
 The extras: `pdf` (matplotlib, for `--pdf`), `app` (Streamlit and matplotlib), `dev` (tests, with both),

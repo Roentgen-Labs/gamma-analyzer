@@ -58,19 +58,31 @@ from gamma_analyzer.plots import DARK, LIGHT, Theme
 from gamma_analyzer.profiles import ProfileAnalysis, ProfileOptions, analyze_profile
 from gamma_analyzer.readers import decode, read_text
 from gamma_analyzer.report import EDGE_METHODS, overall_verdict
+from gamma_analyzer.uploads import keep_upload_answers
 
+keep_upload_answers()
 st.set_page_config(page_title="Check and verify your linac beam data | Gamma analyzer", page_icon="\u2622", layout="wide")
 
 REPO_URL = "https://github.com/Roentgen-Labs/gamma-analyzer"
 FORMATS = ("Formats: PTW mcc, IBA RFA-300 ASCII, OmniPro-Accept text, w2CAD, Sun Nuclear text (snctxt), and plain "
            "text or CSV tables.")
 IN_BROWSER = sys.platform == "emscripten"  # stlite / Pyodide
+ON_THIS_COMPUTER = st.get_option("server.address") in ("127.0.0.1", "localhost")  # the Windows program, gamma-analyzer app
 
 
 def drawing_time(n: int) -> str:
     """How long the PDF of ``n`` results takes in the browser (measured: 10 results 15 s, 40 results 46 s)."""
     return (f"In the browser this takes about {5 * math.ceil((n + 5) / 5)} seconds. The page does not react until the report "
             "is ready.")
+
+
+def where_files_go() -> str:
+    if IN_BROWSER:
+        return "The app runs in your browser (Python on WebAssembly): the files are read on this computer and not uploaded."
+    if ON_THIS_COMPUTER:
+        return ("The app runs on your computer, and no other computer can open it: the files are read here and not uploaded. "
+                "They are kept in memory until you close the program and not stored.")
+    return "Files are read by the server that runs this app, kept in memory for the session and not stored."
 
 
 # -- cached computations (keyed by file content and settings) --------------------------------------------------
@@ -155,6 +167,8 @@ with st.sidebar:
         st.caption("Your files are shown; remove them to see the example.")
     if IN_BROWSER:
         st.caption("This app runs in your browser: the files are read here and are not uploaded anywhere.")
+    elif ON_THIS_COMPUTER:
+        st.caption("This app runs on your computer: the files are read here and are not uploaded anywhere.")
     else:
         st.caption("Files are read by the server running this app and are not stored.")
     st.divider()
@@ -570,8 +584,7 @@ The methods, their measured accuracy and the open points are in [METHODS.md]({RE
 
 ### Your data
 
-{"The app runs in your browser (Python on WebAssembly): the files are read on this computer and not uploaded."
- if IN_BROWSER else "Files are read by the server that runs this app, kept in memory for the session and not stored."}
+{where_files_go()}
 
 ### Limits
 

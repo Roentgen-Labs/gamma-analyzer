@@ -4,6 +4,11 @@
 
 First release.
 
+* The app as a program for Windows: `gamma-analyzer.exe`, one file, no installation (`tools/build_exe.py`, `tools/check_exe.py`;
+  built and tested on GitHub).
+* `gamma-analyzer app`: other computers cannot open the app, and Streamlit's usage statistics are off. Streamlit's options are
+  passed on (`gamma-analyzer app --server.port 8600` was refused).
+
 Final test (docs/VALIDATION.md): 295 published files that had played no part in the development, none of them refused, and a second
 calculation of 5,706 values that uses no code of the program (`tools/second_calculation.py`). Changes that followed:
 
@@ -15,6 +20,8 @@ calculation of 5,706 values that uses no code of the program (`tools/second_calc
   that is unusual.
 * w2CAD: Eclipse's open-beam depth doses, with the depth in the first column, are read as depth doses.
 * AERB Figure 2 leaves out the axis numbers that a label would cut. In the browser, a note says how long the PDF report takes.
+* The app no longer loses a file that is added within a few milliseconds of the start of a calculation. Streamlit then drops its
+  answer to the upload request, and the file was missing from the list without a message (`uploads.py`).
 
 Test with published beam data (docs/VALIDATION.md): 1,289 scans from eight sources, compared with PyMedPhys, pylinac and
 published values. Changes that followed:

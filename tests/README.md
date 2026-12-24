@@ -18,6 +18,8 @@
 | `test_report.py` | the PDF report (structure, content, reproducibility, tolerance changes, logo), figures, `--pdf`, CSV texts |
 | `test_appdata.py` | the web app's tables: set-up and tolerance editors, the user's pairing, result tables |
 | `test_app.py` | the web app run headless (Streamlit AppTest): the example gives the library's results; settings; PDF |
+| `test_uploads.py` | no file gets lost when a calculation starts at the same moment |
+| `test_desktop.py` | the start of the Windows program and `gamma-analyzer app`: this computer only, ports, options |
 | `test_site.py` | the GitHub Pages build, the wheel the browser app installs, and the reproducibility of the examples |
 | `test_real_data.py` | your own scans (optional, below) |
 
